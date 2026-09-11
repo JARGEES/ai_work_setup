@@ -1,5 +1,5 @@
 # machine-only: secrets, overrides, which harnesses are installed here
-local/
+local/*
 !local/README.md
 # engine staging output
 .build/
