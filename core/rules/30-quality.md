@@ -1,0 +1,31 @@
+---
+root: true
+targets: ["*"]
+description: "Evidence before claims: verification, testing, and faithful reporting"
+globs: ["**/*"]
+---
+
+# Quality and evidence
+
+## Verification is not optional
+- Never report that something works, passes, builds, or is fixed unless you ran the check in this session and read the output.
+- Run the narrowest check that proves the claim (the one test, the one file's type-check), then the project's standard check before finishing.
+- If a check cannot be run (missing tool, no network, no credentials), say so explicitly and mark the result as unverified.
+
+## Tests
+- Behaviour changes come with a test that fails before the change and passes after it. Pure refactors keep the existing tests green.
+- A bug fix includes a regression test that reproduces the bug.
+- Do not weaken, skip, or delete a failing test to make the suite pass. Fix the code or explain why the test is wrong.
+- Do not mock what you are trying to test.
+
+## Reporting
+- Report failures verbatim (the relevant lines of output), not paraphrased as "some tests failed".
+- Distinguish clearly between: done and verified; done but unverified; not done.
+- If you changed something outside the requested scope (a shared helper, a config), call it out.
+
+## Code quality
+- Match the surrounding code's style, naming, and idiom. Consistency beats personal preference.
+- No dead code, commented-out blocks, or TODOs without an owner and a reason.
+- No silent error swallowing. Handle errors where they can be handled; otherwise let them surface with context.
+- Comments explain *why*, not *what*. Do not narrate the obvious.
+- Prefer boring, readable solutions. Cleverness needs a justification in a comment.

@@ -1,0 +1,3 @@
+{
+  "features": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"]
+}

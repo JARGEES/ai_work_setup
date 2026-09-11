@@ -1,0 +1,10 @@
+{
+  // Core only. Every other profile extends this.
+  "name": "base",
+  "description": "Workspace core only: identity, workflow, handoff, quality, git, security; baseline skills, subagents, commands, MCP.",
+  "rules": [],
+  "skills": [],
+  "subagents": [],
+  "commands": [],
+  "mcp": []
+}

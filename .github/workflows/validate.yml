@@ -1,0 +1,32 @@
+name: validate
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g rulesync
+      - name: guard hook tests
+        run: node core/hooks/pre-tool-guard.test.mjs
+      - name: validate canonical tree
+        run: node engine/ai.mjs validate
+      - name: global generate into a scratch HOME
+        run: |
+          mkdir -p /tmp/h && HOME=/tmp/h node engine/ai.mjs sync
+          test -f /tmp/h/.claude/CLAUDE.md && test -f /tmp/h/.codex/AGENTS.md && test -f /tmp/h/.gemini/GEMINI.md
+      - name: project init with every profile
+        run: |
+          set -e
+          for p in profiles/*.jsonc; do
+            n=$(basename "$p" .jsonc); d=/tmp/proj-$n; mkdir -p "$d" && git -C "$d" init -q
+            node engine/ai.mjs init "$d" --profile "$n" >/dev/null
+            test -f "$d/AGENTS.md" && test -f "$d/CLAUDE.md" && test -f "$d/.cursor/rules/00-identity.mdc"
+            echo "ok: $n"
+          done

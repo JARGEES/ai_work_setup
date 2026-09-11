@@ -1,0 +1,10 @@
+{
+  "name": "fullstack-ts",
+  "extends": "base",
+  "description": "Node/TypeScript backend + React frontend + SQL, containerised.",
+  "rules": ["task/implement", "task/debug", "task/review", "stack/typescript", "stack/node", "stack/react", "stack/sql", "infra/docker", "infra/github-actions"],
+  "skills": ["db-migration"],
+  "subagents": ["dba"],
+  "commands": [],
+  "mcp": ["postgres", "playwright"]
+}

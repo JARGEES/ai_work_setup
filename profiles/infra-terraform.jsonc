@@ -1,0 +1,10 @@
+{
+  "name": "infra-terraform",
+  "extends": "base",
+  "description": "Infrastructure-as-code repositories: Terraform, Kubernetes manifests, cloud.",
+  "rules": ["task/review", "infra/terraform", "infra/kubernetes", "infra/docker", "infra/github-actions", "infra/secrets"],
+  "skills": [],
+  "subagents": ["infra-reviewer"],
+  "commands": [],
+  "mcp": []
+}

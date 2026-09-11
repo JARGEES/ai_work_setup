@@ -1,0 +1,13 @@
+{
+  // PostgreSQL access for the agent (schema inspection, read-only queries, EXPLAIN).
+  // Requires DATABASE_URL in the environment (local/secrets.env or the project's .env.local).
+  // Point it at a development database, never production.
+  "mcpServers": {
+    "postgres": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "${DATABASE_URL}"],
+      "env": {}
+    }
+  }
+}

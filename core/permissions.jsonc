@@ -1,0 +1,82 @@
+{
+  // Baseline permissions: read-only inspection is free, destruction is denied, everything else uses each tool's default.
+  // Tools without an "ask" concept (e.g. Cursor CLI) skip those rules with a warning; the
+  // pre-tool-guard hook is the second line of defence.
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/permissions-schema.json",
+  "permission": {
+    "bash": {
+      // read-only git
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git show*": "allow",
+      "git blame*": "allow",
+      "git branch": "allow",
+      "git branch --list*": "allow",
+      "git remote -v": "allow",
+      "git stash list": "allow",
+      // read-only filesystem / search
+      "ls*": "allow",
+      "dir*": "allow",
+      "pwd": "allow",
+      "cat *": "allow",
+      "head *": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "find *": "allow",
+      "grep *": "allow",
+      "rg *": "allow",
+      "tree*": "allow",
+      "which *": "allow",
+      "echo *": "allow",
+      // common project checks
+      "npm test*": "allow",
+      "npm run test*": "allow",
+      "npm run lint*": "allow",
+      "npm run build*": "allow",
+      "npx tsc*": "allow",
+      "pytest*": "allow",
+      "python -m pytest*": "allow",
+      "ruff *": "allow",
+      "make test*": "allow",
+      "make lint*": "allow",
+      "cargo test*": "allow",
+      "cargo check*": "allow",
+      "go test*": "allow",
+      "go vet*": "allow",
+      // destructive - denied outright; ask the user to run these themselves
+      "rm -rf /*": "deny",
+      "rm -rf ~*": "deny",
+      "git push --force*": "deny",
+      "git push -f*": "deny",
+      "git reset --hard*": "deny",
+      "git clean -f*": "deny",
+      "git branch -D*": "deny",
+      "terraform destroy*": "deny",
+      "kubectl delete*": "deny"
+      // everything not listed falls back to each harness's own default (confirm/ask)
+    },
+    "read": {
+      ".env": "deny",
+      ".env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "**/*.pem": "deny",
+      "**/*.key": "deny",
+      "**/secrets*": "deny",
+      "**/credentials*": "deny",
+      "**/id_rsa*": "deny"
+    },
+    "edit": {
+      ".env": "deny",
+      ".env.*": "deny",
+      "**/*.pem": "deny",
+      "**/*.key": "deny"
+    }
+  },
+  "codexcli": {
+    "base_permission_profile": ":workspace",
+    "approval_policy": "on-request",
+    "approvals_reviewer": "auto_review"
+  }
+}

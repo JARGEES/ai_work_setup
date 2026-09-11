@@ -1,0 +1,8 @@
+# machine-only: secrets, overrides, which harnesses are installed here
+local/
+!local/README.md
+# engine staging output
+.build/
+# OS / editor noise
+.DS_Store
+Thumbs.db

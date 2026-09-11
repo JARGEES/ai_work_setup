@@ -1,0 +1,12 @@
+{
+  // Browser automation for the agent: open the app, click through flows, take screenshots,
+  // verify UI behaviour. No credentials needed.
+  "mcpServers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"],
+      "env": {}
+    }
+  }
+}

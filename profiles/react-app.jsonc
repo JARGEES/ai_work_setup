@@ -1,0 +1,10 @@
+{
+  "name": "react-app",
+  "extends": "base",
+  "description": "TypeScript + React frontend (Vite/Next), tested with Vitest/Playwright.",
+  "rules": ["task/implement", "task/debug", "task/review", "stack/typescript", "stack/react"],
+  "skills": [],
+  "subagents": [],
+  "commands": [],
+  "mcp": ["playwright"]
+}

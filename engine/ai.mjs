@@ -1,0 +1,468 @@
+#!/usr/bin/env node
+// ai - workspace engine.
+//   ai sync                       core (+ local overlay) -> each installed harness's user-scope files
+//   ai init [dir] --profile <p>   attach the workspace to a project and generate its tool files
+//   ai regen [dir] [--check] [--refresh-profile]
+//   ai validate                   lint the canonical tree
+//   ai verify                     does every harness on this machine see the workspace?
+//
+// Requires: Node >= 22 and `rulesync` on PATH (npm i -g rulesync). No other dependencies.
+
+import { spawnSync } from "node:child_process";
+import {
+  cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// ---------------------------------------------------------------------------------------------
+// paths & constants
+// ---------------------------------------------------------------------------------------------
+const AI_HOME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const P = {
+  core: path.join(AI_HOME, "core"),
+  library: path.join(AI_HOME, "library"),
+  profiles: path.join(AI_HOME, "profiles"),
+  templates: path.join(AI_HOME, "templates"),
+  local: path.join(AI_HOME, "local"),
+  build: path.join(AI_HOME, ".build"),
+  config: path.join(AI_HOME, "engine", "config.json"),
+};
+const HOME = os.homedir();
+const CONFIG = readJson(P.config);
+
+// friendly name -> rulesync target ids
+const HARNESS = {
+  claude: ["claudecode"],
+  codex: ["codexcli"],
+  gemini: ["antigravity-cli"],
+  copilot: ["copilot", "copilotcli"],
+  cursor: ["cursor"],
+};
+const ALL_PROJECT_TARGETS = [...new Set([...Object.values(HARNESS).flat(), "agentsmd"])];
+const ALL_GLOBAL_TARGETS = Object.values(HARNESS).flat();
+
+const c = {
+  dim: (s) => `\x1b[2m${s}\x1b[0m`, green: (s) => `\x1b[32m${s}\x1b[0m`,
+  yellow: (s) => `\x1b[33m${s}\x1b[0m`, red: (s) => `\x1b[31m${s}\x1b[0m`, bold: (s) => `\x1b[1m${s}\x1b[0m`,
+};
+const log = (...a) => console.log(...a);
+const die = (msg) => { console.error(c.red("error: ") + msg); process.exit(1); };
+
+// ---------------------------------------------------------------------------------------------
+// small utils
+// ---------------------------------------------------------------------------------------------
+function stripJsonc(text) {
+  let out = "", i = 0, inStr = false, q = "";
+  while (i < text.length) {
+    const ch = text[i], nx = text[i + 1];
+    if (inStr) { out += ch; if (ch === "\\") { out += nx ?? ""; i += 2; continue; } if (ch === q) inStr = false; i++; continue; }
+    if (ch === '"' || ch === "'") { inStr = true; q = ch; out += ch; i++; continue; }
+    if (ch === "/" && nx === "/") { while (i < text.length && text[i] !== "\n") i++; continue; }
+    if (ch === "/" && nx === "*") { i += 2; while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i++; i += 2; continue; }
+    out += ch; i++;
+  }
+  return out.replace(/,(\s*[}\]])/g, "$1"); // trailing commas
+}
+function readJson(file) { return JSON.parse(stripJsonc(readFileSync(file, "utf8"))); }
+function readJsonIf(file, fallback = null) { return existsSync(file) ? readJson(file) : fallback; }
+function writeJson(file, obj) { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(obj, null, 2) + "\n"); }
+function fwd(p) { return p.replace(/\\/g, "/"); }
+function sha(text) { return createHash("sha256").update(text).digest("hex").slice(0, 12); }
+function walk(dir, filter = () => true, acc = []) {
+  if (!existsSync(dir)) return acc;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, filter, acc); else if (filter(p)) acc.push(p);
+  }
+  return acc;
+}
+function parseFrontmatter(text) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!m) return { fm: null, body: text };
+  const fm = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+    if (kv) fm[kv[1]] = kv[2].trim();
+  }
+  return { fm, body: m[2] };
+}
+function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { stdio: opts.capture ? "pipe" : "inherit", encoding: "utf8", shell: process.platform === "win32", ...opts });
+  if (r.error) die(`${cmd} failed to start: ${r.error.message}`);
+  return r;
+}
+function ensureRulesync() {
+  const major = Number(process.versions.node.split(".")[0]);
+  if (major < 22) die(`Node ${process.versions.node} detected; rulesync needs Node >= 22. Use the ai.ps1 / ai.sh wrapper (it activates fnm) or install Node 22.`);
+  const r = spawnSync("rulesync", ["--version"], { encoding: "utf8", shell: process.platform === "win32" });
+  if (r.status !== 0) die("rulesync not found. Install with: npm i -g rulesync");
+  return r.stdout.trim();
+}
+function parseArgs(argv) {
+  const out = { _: [], flags: {} };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("--")) {
+      const k = a.slice(2);
+      const nx = argv[i + 1];
+      if (nx !== undefined && !nx.startsWith("--")) { out.flags[k] = nx; i++; } else out.flags[k] = true;
+    } else out._.push(a);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// staging: copy core with placeholders resolved. rulesync reads the staged tree, never core/ itself.
+// ---------------------------------------------------------------------------------------------
+function stageCore(scope, hooksDir) {
+  const dst = path.join(P.build, scope, "core");
+  rmSync(dst, { recursive: true, force: true });
+  mkdirSync(dst, { recursive: true });
+  cpSync(P.core, dst, { recursive: true, filter: (src) => !/[\\/]overrides([\\/]|$)/.test(src) });
+  const hooks = path.join(dst, "hooks.jsonc");
+  if (existsSync(hooks)) writeFileSync(hooks, readFileSync(hooks, "utf8").replaceAll("{{HOOKS_DIR}}", fwd(hooksDir)));
+  return dst;
+}
+
+function machineTargets() {
+  const m = readJsonIf(path.join(P.local, "machine.jsonc"));
+  if (!m || !Array.isArray(m.harnesses) || m.harnesses.length === 0) return ALL_GLOBAL_TARGETS;
+  const t = [];
+  for (const h of m.harnesses) {
+    if (!HARNESS[h]) die(`local/machine.jsonc: unknown harness "${h}". Known: ${Object.keys(HARNESS).join(", ")}`);
+    t.push(...HARNESS[h]);
+  }
+  return t;
+}
+
+// ---------------------------------------------------------------------------------------------
+// sync (global)
+// ---------------------------------------------------------------------------------------------
+function cmdSync(args) {
+  const ver = ensureRulesync();
+  const targets = args.flags.targets ? String(args.flags.targets).split(",") : machineTargets();
+  const staged = stageCore("global", path.join(P.core, "hooks"));
+  const roots = [staged];
+  const overlay = path.join(P.local, "overlay");
+  if (existsSync(overlay)) roots.push(overlay);
+
+  log(c.bold("ai sync") + c.dim(`  rulesync ${ver}  ->  ${HOME}`));
+  log(c.dim(`  targets : ${targets.join(", ")}`));
+  log(c.dim(`  sources : ${roots.map(fwd).join("  +  ")}`));
+  const cwd = path.join(P.build, "global");
+  const r = run("rulesync", ["generate", "--global", "--input-roots", ...roots, "--targets", targets.join(","), "--features", CONFIG.features.join(","), ...(args.flags["dry-run"] ? ["--dry-run"] : [])], { cwd });
+  if (r.status !== 0) die("rulesync generate failed");
+  log(c.green("sync complete."), c.dim("Run `ai verify` to confirm each harness sees it."));
+}
+
+// ---------------------------------------------------------------------------------------------
+// profiles
+// ---------------------------------------------------------------------------------------------
+function loadProfile(name, seen = new Set()) {
+  if (seen.has(name)) die(`profile cycle at "${name}"`);
+  seen.add(name);
+  const file = path.join(P.profiles, `${name}.jsonc`);
+  if (!existsSync(file)) die(`profile not found: ${name} (looked for ${fwd(file)})`);
+  const p = readJson(file);
+  const base = p.extends ? loadProfile(p.extends, seen) : { rules: [], skills: [], subagents: [], commands: [], mcp: [] };
+  const merge = (k) => [...new Set([...(base[k] ?? []), ...(p[k] ?? [])])];
+  return { name, description: p.description ?? "", rules: merge("rules"), skills: merge("skills"), subagents: merge("subagents"), commands: merge("commands"), mcp: merge("mcp") };
+}
+
+function libraryPath(kind, item) {
+  switch (kind) {
+    case "rules": return path.join(P.library, "rules", `${item}.md`);
+    case "skills": return path.join(P.library, "skills", item);
+    case "subagents": return path.join(P.library, "subagents", `${item}.md`);
+    case "commands": return path.join(P.library, "commands", `${item}.md`);
+    case "mcp": return path.join(P.library, "mcp", `${item}.jsonc`);
+  }
+}
+
+// copy profile items into <project>/.rulesync ; returns manifest
+function applyProfile(projectDir, profile, { overwrite }) {
+  const rs = path.join(projectDir, ".rulesync");
+  const manifest = { profile: profile.name, appliedAt: new Date().toISOString(), items: {} };
+  const missing = [];
+  const copyFile = (kind, item, destRel) => {
+    const src = libraryPath(kind, item);
+    if (!existsSync(src)) { missing.push(`${kind}/${item}`); return; }
+    const dst = path.join(rs, destRel);
+    if (existsSync(dst) && !overwrite) { manifest.items[destRel] = { from: `${kind}/${item}`, hash: sha(readFileSync(dst, "utf8")), kept: true }; return; }
+    mkdirSync(path.dirname(dst), { recursive: true });
+    cpSync(src, dst, { recursive: true });
+    const text = statSync(dst).isDirectory() ? walk(dst).map((f) => readFileSync(f, "utf8")).join("\n") : readFileSync(dst, "utf8");
+    manifest.items[destRel] = { from: `${kind}/${item}`, hash: sha(text) };
+  };
+  for (const r of profile.rules) copyFile("rules", r, path.join("rules", `${r.replace(/\//g, "-")}.md`));
+  for (const s of profile.skills) copyFile("skills", s, path.join("skills", s));
+  for (const a of profile.subagents) copyFile("subagents", a, path.join("subagents", `${a}.md`));
+  for (const cmd of profile.commands) copyFile("commands", cmd, path.join("commands", `${cmd}.md`));
+
+  // MCP: merge servers from library files into project mcp.jsonc
+  if (profile.mcp.length) {
+    const mcpFile = path.join(rs, "mcp.jsonc");
+    const current = readJsonIf(mcpFile, { mcpServers: {} });
+    current.mcpServers ??= {};
+    for (const m of profile.mcp) {
+      const src = libraryPath("mcp", m);
+      if (!existsSync(src)) { missing.push(`mcp/${m}`); continue; }
+      const servers = readJson(src).mcpServers ?? {};
+      for (const [k, v] of Object.entries(servers)) if (overwrite || !current.mcpServers[k]) current.mcpServers[k] = v;
+      manifest.items[`mcp/${m}`] = { from: `mcp/${m}`, hash: sha(readFileSync(src, "utf8")) };
+    }
+    writeJson(mcpFile, current);
+  }
+  if (missing.length) die(`profile "${profile.name}" references items missing from library/: ${missing.join(", ")}`);
+  writeJson(path.join(rs, ".profile.json"), manifest);
+  return manifest;
+}
+
+// ---------------------------------------------------------------------------------------------
+// init (project)
+// ---------------------------------------------------------------------------------------------
+function cmdInit(args) {
+  ensureRulesync();
+  const projectDir = path.resolve(args._[1] ?? process.cwd());
+  const profileName = args.flags.profile ?? "base";
+  const force = Boolean(args.flags.force);
+  if (!existsSync(projectDir)) die(`directory not found: ${projectDir}`);
+  const isGit = spawnSync("git", ["-C", projectDir, "rev-parse", "--is-inside-work-tree"], { encoding: "utf8" }).status === 0;
+  if (!isGit) log(c.yellow("warning:"), "not a git repository. Handoffs rely on git; run `git init` when you can.");
+
+  const profile = loadProfile(profileName);
+  log(c.bold("ai init") + c.dim(`  ${fwd(projectDir)}  profile=${profile.name}`));
+
+  // 1. templates (never clobber existing files unless --force)
+  const tpl = path.join(P.templates, "project");
+  const name = path.basename(projectDir);
+  for (const src of walk(tpl)) {
+    const rel = path.relative(tpl, src);
+    if (rel === "gitignore.append") continue;
+    const dst = path.join(projectDir, rel);
+    if (existsSync(dst) && !force) { log(c.dim(`  keep    ${fwd(rel)}`)); continue; }
+    mkdirSync(path.dirname(dst), { recursive: true });
+    writeFileSync(dst, readFileSync(src, "utf8").replaceAll("{{PROJECT_NAME}}", name));
+    log(`  ${c.green("create")}  ${fwd(rel)}`);
+  }
+  // 2. import existing tool files into .rulesync/rules if the project already had them
+  const legacy = ["CLAUDE.md", ".cursorrules", "GEMINI.md", ".github/copilot-instructions.md"].filter((f) => existsSync(path.join(projectDir, f)));
+  const alreadyManaged = existsSync(path.join(projectDir, ".rulesync", ".profile.json"));
+  if (legacy.length && !alreadyManaged) {
+    log(c.yellow("  found existing instruction files:"), legacy.join(", "));
+    log(c.dim("  importing them into .rulesync/rules/ so nothing is lost (review and merge into project.md afterwards)"));
+    const tmap = { "CLAUDE.md": "claudecode", ".cursorrules": "cursor", "GEMINI.md": "antigravity-cli", ".github/copilot-instructions.md": "copilot" };
+    const rulesDir = path.join(projectDir, ".rulesync", "rules");
+    for (const f of legacy) {
+      const before = new Set(walk(rulesDir).map((p) => path.basename(p)));
+      run("rulesync", ["import", "--targets", tmap[f], "--features", "rules"], { cwd: projectDir });
+      // rename what import created to imported-<tool>[-n].md and demote to non-root so project.md stays the root
+      const tool = tmap[f].replace(/-cli$/, "").replace("claudecode", "claude").replace("antigravity", "gemini");
+      let n = 0;
+      for (const p of walk(rulesDir)) {
+        const base = path.basename(p);
+        if (before.has(base) || base === "project.md") continue;
+        let t = readFileSync(p, "utf8").replace(/^root:\s*true/m, "root: false");
+        t = t.replace(/^description:.*$/m, `description: "Imported from ${f} by ai init - review and merge into project.md"`);
+        const dst = path.join(rulesDir, `imported-${tool}${n ? "-" + n : ""}.md`); n++;
+        writeFileSync(dst, t); if (dst !== p) rmSync(p);
+        log(`  ${c.green("import")}  ${f} -> .rulesync/rules/${path.basename(dst)}`);
+      }
+    }
+  }
+  // 3. profile items
+  const manifest = applyProfile(projectDir, profile, { overwrite: force });
+  log(`  ${c.green("profile")} ${profile.name}: ${Object.keys(manifest.items).length} items -> .rulesync/`);
+  // 4. hook scripts
+  const hooksDst = path.join(projectDir, ".rulesync", "hooks");
+  mkdirSync(hooksDst, { recursive: true });
+  for (const f of walk(path.join(P.core, "hooks"))) cpSync(f, path.join(hooksDst, path.basename(f)));
+  // 5. gitignore
+  const gi = path.join(projectDir, ".gitignore");
+  const add = readFileSync(path.join(tpl, "gitignore.append"), "utf8");
+  const cur = existsSync(gi) ? readFileSync(gi, "utf8") : "";
+  if (!cur.includes(".rulesync.local/")) { writeFileSync(gi, cur + (cur.endsWith("\n") || !cur ? "" : "\n") + add); log(`  ${c.green("update")}  .gitignore`); }
+  // 6. generate
+  regen(projectDir, {});
+  log("");
+  log(c.bold("next:"));
+  log("  1. Fill in .rulesync/rules/project.md (what the project is, run/test/lint commands), then `ai regen`.");
+  const envVars = collectEnvRefs(projectDir);
+  if (envVars.length) log(`  2. MCP servers need these environment variables: ${envVars.join(", ")}  (local/secrets.env or the project's .env.local)`);
+  log(`  ${envVars.length ? 3 : 2}. git add -A && git commit -m "chore: attach ai workspace (${profile.name})"`);
+}
+
+function collectEnvRefs(projectDir) {
+  const files = [path.join(P.core, "mcp.jsonc"), path.join(projectDir, ".rulesync", "mcp.jsonc")].filter(existsSync);
+  const vars = new Set();
+  for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(/\$\{([A-Z0-9_]+)\}/g)) vars.add(m[1]);
+  return [...vars];
+}
+
+// ---------------------------------------------------------------------------------------------
+// regen (project)
+// ---------------------------------------------------------------------------------------------
+function regen(projectDir, { check = false, outputRoot = null } = {}) {
+  const staged = stageCore("project", ".rulesync/hooks");
+  const roots = [staged, path.join(projectDir, ".rulesync")];
+  const local = path.join(projectDir, ".rulesync.local");
+  if (existsSync(local)) roots.push(local);
+  const args = ["generate", "--input-roots", ...roots, "--targets", ALL_PROJECT_TARGETS.join(","), "--features", CONFIG.features.join(",")];
+  if (outputRoot) args.push("--output-roots", outputRoot);
+  const r = run("rulesync", args, { cwd: projectDir, capture: check });
+  if (r.status !== 0) { if (check && r.stdout) process.stdout.write(r.stdout); if (r.stderr) process.stderr.write(r.stderr); die("rulesync generate failed"); }
+  return r;
+}
+
+function cmdRegen(args) {
+  ensureRulesync();
+  const projectDir = path.resolve(args._[1] ?? process.cwd());
+  if (!existsSync(path.join(projectDir, ".rulesync"))) die(`no .rulesync/ in ${projectDir}. Run: ai init --profile <name>`);
+  if (args.flags["refresh-profile"]) {
+    const manifest = readJsonIf(path.join(projectDir, ".rulesync", ".profile.json"));
+    if (!manifest) die("no .rulesync/.profile.json - project was not initialised with a profile");
+    // detect local divergence before overwriting
+    const rs = path.join(projectDir, ".rulesync");
+    const diverged = [];
+    for (const [rel, info] of Object.entries(manifest.items)) {
+      if (rel.startsWith("mcp/")) continue;
+      const p = path.join(rs, rel);
+      if (!existsSync(p)) continue;
+      const text = statSync(p).isDirectory() ? walk(p).map((f) => readFileSync(f, "utf8")).join("\n") : readFileSync(p, "utf8");
+      if (sha(text) !== info.hash) diverged.push(rel);
+    }
+    if (diverged.length && !args.flags.force) die(`locally edited profile items would be overwritten: ${diverged.join(", ")}\nRe-run with --force to overwrite, or move your edits into a project-specific file first.`);
+    applyProfile(projectDir, loadProfile(manifest.profile), { overwrite: true });
+    log(c.green("profile refreshed:"), manifest.profile);
+  }
+  if (args.flags.check) {
+    const tmp = path.join(P.build, "check", sha(projectDir));
+    rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
+    regen(projectDir, { check: true, outputRoot: tmp });
+    const stale = [];
+    for (const f of walk(tmp)) {
+      const rel = path.relative(tmp, f);
+      const live = path.join(projectDir, rel);
+      if (!existsSync(live) || readFileSync(live, "utf8") !== readFileSync(f, "utf8")) stale.push(fwd(rel));
+    }
+    if (stale.length) { log(c.red(`stale generated files (${stale.length}):`)); for (const s of stale) log("  " + s); log(c.dim("run `ai regen` and commit.")); process.exit(1); }
+    log(c.green("generated files are up to date."));
+    return;
+  }
+  log(c.bold("ai regen") + c.dim(`  ${fwd(projectDir)}`));
+  regen(projectDir, {});
+  log(c.green("regen complete."), c.dim("Review `git status` and commit the generated files."));
+}
+
+// ---------------------------------------------------------------------------------------------
+// validate
+// ---------------------------------------------------------------------------------------------
+function cmdValidate() {
+  const problems = [], warnings = [];
+  const TOOL_NAMES = /\b(Claude|Anthropic|Codex|OpenAI|ChatGPT|Gemini|Antigravity|Copilot|Cursor|Windsurf)\b/;
+  const SECRETS = [/\b(sk|rk)-[A-Za-z0-9_-]{20,}/, /\bgh[pousr]_[A-Za-z0-9]{30,}/, /\bAKIA[0-9A-Z]{16}\b/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bxox[baprs]-[A-Za-z0-9-]{10,}/];
+  const ABS_PATH = /(^|[\s"'`(])([A-Za-z]:\\|\/Users\/|\/home\/[a-z])/;
+  const skillNames = new Map();
+
+  for (const treeName of ["core", "library"]) {
+    const tree = path.join(AI_HOME, treeName);
+    for (const f of walk(tree, (p) => p.endsWith(".md"))) {
+      const rel = fwd(path.relative(AI_HOME, f));
+      const text = readFileSync(f, "utf8");
+      const { fm, body } = parseFrontmatter(text);
+      const kind = rel.split("/")[1];
+      if (!["rules", "skills", "subagents", "commands"].includes(kind)) continue;
+      if (!fm) { problems.push(`${rel}: missing frontmatter`); continue; }
+      if (!fm.description) problems.push(`${rel}: frontmatter needs description`);
+      if (kind === "rules" && !/^(true|false)$/.test(fm.root ?? "")) problems.push(`${rel}: rules need root: true|false`);
+      if (kind === "rules" && treeName === "library" && fm.root === "true") warnings.push(`${rel}: library rule is root: true (it will be always-on in every project that selects it)`);
+      if (kind === "skills") {
+        if (path.basename(f) !== "SKILL.md") problems.push(`${rel}: skill files must be named SKILL.md`);
+        const folder = path.basename(path.dirname(f));
+        if (fm.name !== folder) problems.push(`${rel}: skill name "${fm.name}" must equal folder "${folder}"`);
+        if (skillNames.has(folder)) problems.push(`${rel}: duplicate skill name "${folder}" (also ${skillNames.get(folder)})`); else skillNames.set(folder, rel);
+      }
+      if (kind === "subagents" && !fm.name) problems.push(`${rel}: subagents need name`);
+      if (!rel.includes("/overrides/") && TOOL_NAMES.test(body)) problems.push(`${rel}: tool/vendor name in body (${body.match(TOOL_NAMES)[0]}) - keep bodies tool-neutral or move to core/overrides/`);
+      for (const re of SECRETS) if (re.test(text)) problems.push(`${rel}: looks like a secret`);
+      if (ABS_PATH.test(body)) warnings.push(`${rel}: absolute path in body`);
+      const lines = body.split("\n").length;
+      if (kind === "rules" && lines > 80) warnings.push(`${rel}: ${lines} lines (rules should stay short; always-on text costs context)`);
+    }
+    for (const f of walk(tree, (p) => /\.jsonc?$/.test(p))) {
+      const rel = fwd(path.relative(AI_HOME, f));
+      try { readJson(f); } catch (e) { problems.push(`${rel}: invalid JSON(C): ${e.message}`); }
+      const text = readFileSync(f, "utf8");
+      for (const re of SECRETS) if (re.test(text)) problems.push(`${rel}: looks like a secret`);
+      if (/"(env|headers)"\s*:\s*\{[^}]*"[A-Z_]+"\s*:\s*"(?!\$\{)[^"]{8,}"/.test(text)) warnings.push(`${rel}: MCP env/header value is a literal, expected \${VAR}`);
+    }
+  }
+  // profiles reference existing items
+  for (const f of walk(P.profiles, (p) => p.endsWith(".jsonc"))) {
+    const name = path.basename(f, ".jsonc");
+    let prof; try { prof = loadProfile(name); } catch (e) { problems.push(`profiles/${name}.jsonc: ${e.message}`); continue; }
+    for (const kind of ["rules", "skills", "subagents", "commands", "mcp"]) for (const item of prof[kind]) if (!existsSync(libraryPath(kind, item))) problems.push(`profiles/${name}.jsonc: ${kind}/${item} not in library/`);
+  }
+  // local/ must be gitignored
+  const gi = existsSync(path.join(AI_HOME, ".gitignore")) ? readFileSync(path.join(AI_HOME, ".gitignore"), "utf8") : "";
+  if (!/^local\/?$/m.test(gi)) problems.push(".gitignore: must contain `local/`");
+
+  for (const w of warnings) log(c.yellow("warn "), w);
+  for (const p of problems) log(c.red("fail "), p);
+  log(problems.length ? c.red(`validate: ${problems.length} problem(s), ${warnings.length} warning(s)`) : c.green(`validate: ok (${warnings.length} warning(s))`));
+  if (problems.length) process.exit(1);
+}
+
+// ---------------------------------------------------------------------------------------------
+// verify (this machine)
+// ---------------------------------------------------------------------------------------------
+function cmdVerify() {
+  const marker = "Working with me"; // heading of core/rules/00-identity.md
+  const has = (p) => existsSync(path.join(HOME, p));
+  const contains = (p, s) => has(p) && readFileSync(path.join(HOME, p), "utf8").includes(s);
+  const onPath = (bin) => spawnSync(bin, ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).status === 0;
+  const rows = [
+    ["claude", onPath("claude"), contains(".claude/CLAUDE.md", marker), has(".claude/commands/handoff.md"), has(".claude/skills/handoff/SKILL.md"), has(".claude.json")],
+    ["codex", onPath("codex"), contains(".codex/AGENTS.md", marker), has(".codex/prompts/handoff.md"), has(".agents/skills/handoff/SKILL.md"), has(".codex/config.toml")],
+    ["gemini", onPath("gemini") || onPath("agy"), contains(".gemini/GEMINI.md", marker), has(".gemini/antigravity-cli/global_workflows/handoff.md"), has(".gemini/antigravity-cli/skills/handoff/SKILL.md"), has(".gemini/config/mcp_config.json")],
+    ["copilot", onPath("copilot"), contains(".copilot/copilot-instructions.md", marker), null, has(".copilot/skills/handoff/SKILL.md"), has(".copilot/mcp-config.json")],
+    ["cursor", onPath("cursor"), null, has(".cursor/commands/handoff.md"), has(".cursor/skills/handoff/SKILL.md"), has(".cursor/mcp.json")],
+  ];
+  const cell = (v) => v === null ? c.dim("  n/a ") : v ? c.green("  yes ") : c.red("  no  ");
+  log(c.bold("ai verify") + c.dim(`  node ${process.versions.node}  home ${fwd(HOME)}`));
+  log(c.dim("  harness   cli-on-path  rules  command  skill   mcp"));
+  for (const [h, cli, rules, cmd, skill, mcp] of rows) log(`  ${h.padEnd(9)} ${cell(cli)}      ${cell(rules)}${cell(cmd)} ${cell(skill)} ${cell(mcp)}`);
+  const m = readJsonIf(path.join(P.local, "machine.jsonc"));
+  log(c.dim(`  machine.jsonc: ${m ? `harnesses=${(m.harnesses ?? []).join(",") || "(all)"}` : "absent -> syncing all harnesses"}`));
+  const secrets = path.join(P.local, "secrets.env");
+  log(c.dim(`  secrets.env  : ${existsSync(secrets) ? "present" : "absent (copy bootstrap/secrets.example.env)"}`));
+  log(c.dim("  'rules: no' for a harness you use means `ai sync` has not run (or the harness is excluded in machine.jsonc)."));
+  log(c.dim("  'n/a' = that harness has no user-scope file for the primitive; it gets it via project scope."));
+}
+
+// ---------------------------------------------------------------------------------------------
+// main
+// ---------------------------------------------------------------------------------------------
+const args = parseArgs(process.argv.slice(2));
+const cmd = args._[0];
+switch (cmd) {
+  case "sync": cmdSync(args); break;
+  case "init": cmdInit(args); break;
+  case "regen": cmdRegen(args); break;
+  case "validate": cmdValidate(); break;
+  case "verify": case "doctor": cmdVerify(); break;
+  default:
+    log(`ai - agentic workspace engine  (${fwd(AI_HOME)})
+
+  ai sync [--targets t1,t2] [--dry-run]     core -> this machine's harness user-scope files
+  ai init [dir] --profile <name> [--force]  attach workspace to a project and generate its tool files
+  ai regen [dir] [--check] [--refresh-profile] [--force]
+  ai validate                               lint core/, library/, profiles/
+  ai verify                                 show what each harness on this machine sees
+
+profiles: ${readdirSync(P.profiles).filter((f) => f.endsWith(".jsonc")).map((f) => f.replace(".jsonc", "")).join(", ")}`);
+    process.exit(cmd ? 1 : 0);
+}

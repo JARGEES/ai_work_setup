@@ -1,0 +1,16 @@
+{
+  // Canonical lifecycle hooks. Paths use the {{HOOKS_DIR}} placeholder which the engine
+  // replaces with an absolute path (global sync) or ".rulesync/hooks" (project regen).
+  // Scripts are Node so they behave identically on Windows and Unix.
+  "version": 1,
+  "hooks": {
+    // Block obviously destructive shell commands before they run. Exit 2 = block with reason.
+    "preToolUse": [
+      { "matcher": "Bash", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\"" }
+    ],
+    // When the agent finishes a turn with uncommitted changes and a stale HANDOFF.md, remind.
+    "stop": [
+      { "command": "node \"{{HOOKS_DIR}}/handoff-check.mjs\"" }
+    ]
+  }
+}

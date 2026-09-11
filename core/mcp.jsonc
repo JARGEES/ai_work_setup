@@ -1,0 +1,25 @@
+{
+  // Baseline MCP servers every project and every harness gets.
+  // Secrets are referenced by environment variable only; set them in local/secrets.env.
+  // Optional servers (databases, browsers, cloud) live in library/mcp/*.jsonc and are
+  // pulled in by profiles.
+  //
+  // NOTE: the generator replaces each tool's MCP list wholesale. Anything you want a
+  // harness to have must be declared here or in a project/library mcp file.
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/mcp-schema.json",
+  "mcpServers": {
+    // GitHub: issues, PRs, code search, actions. Needs GITHUB_TOKEN (repo scope).
+    "github": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" }
+    },
+    // Up-to-date library documentation lookup. No key needed.
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "env": {}
+    }
+  }
+}

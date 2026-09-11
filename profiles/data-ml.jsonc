@@ -1,0 +1,10 @@
+{
+  "name": "data-ml",
+  "extends": "base",
+  "description": "Python data / ML work: notebooks, pipelines, experiments.",
+  "rules": ["task/implement", "task/debug", "task/data-analysis", "stack/python", "stack/sql"],
+  "skills": [],
+  "subagents": [],
+  "commands": [],
+  "mcp": []
+}
