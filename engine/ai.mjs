@@ -139,6 +139,21 @@ function machineTargets() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// project layout: everything human-edited lives under <project>/ai/ so product code stays separate.
+// Generated tool files must stay where each harness reads them (repo-root dot-folders).
+// ---------------------------------------------------------------------------------------------
+const PROJECT_AI_DIR = "ai";
+function projectSrc(projectDir) {
+  const modern = path.join(projectDir, PROJECT_AI_DIR, "rulesync");
+  const legacy = path.join(projectDir, ".rulesync");
+  if (existsSync(modern)) return modern;
+  if (existsSync(legacy)) return legacy;             // repos attached before the ai/ layout
+  return modern;
+}
+const srcRel = (projectDir) => fwd(path.relative(projectDir, projectSrc(projectDir)));
+const localOverlay = (projectDir) => projectSrc(projectDir) + ".local";
+
+// ---------------------------------------------------------------------------------------------
 // sync (global)
 // ---------------------------------------------------------------------------------------------
 function cmdSync(args) {
@@ -184,7 +199,7 @@ function libraryPath(kind, item) {
 
 // copy profile items into <project>/.rulesync ; returns manifest
 function applyProfile(projectDir, profile, { overwrite }) {
-  const rs = path.join(projectDir, ".rulesync");
+  const rs = projectSrc(projectDir);
   const manifest = { profile: profile.name, appliedAt: new Date().toISOString(), items: {} };
   const missing = [];
   const copyFile = (kind, item, destRel) => {
@@ -250,15 +265,21 @@ function cmdInit(args) {
   }
   // 2. import existing tool files into .rulesync/rules if the project already had them
   const legacy = ["CLAUDE.md", ".cursorrules", "GEMINI.md", ".github/copilot-instructions.md"].filter((f) => existsSync(path.join(projectDir, f)));
-  const alreadyManaged = existsSync(path.join(projectDir, ".rulesync", ".profile.json"));
+  const alreadyManaged = existsSync(path.join(projectSrc(projectDir), ".profile.json"));
   if (legacy.length && !alreadyManaged) {
     log(c.yellow("  found existing instruction files:"), legacy.join(", "));
-    log(c.dim("  importing them into .rulesync/rules/ so nothing is lost (review and merge into project.md afterwards)"));
+    log(c.dim(`  importing them into ${srcRel(projectDir)}/rules/ so nothing is lost (review and merge into project.md afterwards)`));
     const tmap = { "CLAUDE.md": "claudecode", ".cursorrules": "cursor", "GEMINI.md": "antigravity-cli", ".github/copilot-instructions.md": "copilot" };
-    const rulesDir = path.join(projectDir, ".rulesync", "rules");
+    const rulesDir = path.join(projectSrc(projectDir), "rules");
+    const importDir = path.join(projectDir, ".rulesync", "rules"); // rulesync import always writes here
     for (const f of legacy) {
       const before = new Set(walk(rulesDir).map((p) => path.basename(p)));
       run("rulesync", ["import", "--targets", tmap[f], "--features", "rules"], { cwd: projectDir });
+      if (importDir !== rulesDir && existsSync(importDir)) {           // relocate into ai/rulesync/rules
+        mkdirSync(rulesDir, { recursive: true });
+        for (const p of walk(importDir)) cpSync(p, path.join(rulesDir, path.basename(p)));
+        rmSync(path.join(projectDir, ".rulesync"), { recursive: true, force: true });
+      }
       // rename what import created to imported-<tool>[-n].md and demote to non-root so project.md stays the root
       const tool = tmap[f].replace(/-cli$/, "").replace("claudecode", "claude").replace("antigravity", "gemini");
       let n = 0;
@@ -269,34 +290,34 @@ function cmdInit(args) {
         t = t.replace(/^description:.*$/m, `description: "Imported from ${f} by ai init - review and merge into project.md"`);
         const dst = path.join(rulesDir, `imported-${tool}${n ? "-" + n : ""}.md`); n++;
         writeFileSync(dst, t); if (dst !== p) rmSync(p);
-        log(`  ${c.green("import")}  ${f} -> .rulesync/rules/${path.basename(dst)}`);
+        log(`  ${c.green("import")}  ${f} -> ${srcRel(projectDir)}/rules/${path.basename(dst)}`);
       }
     }
   }
   // 3. profile items
   const manifest = applyProfile(projectDir, profile, { overwrite: force });
-  log(`  ${c.green("profile")} ${profile.name}: ${Object.keys(manifest.items).length} items -> .rulesync/`);
+  log(`  ${c.green("profile")} ${profile.name}: ${Object.keys(manifest.items).length} items -> ${srcRel(projectDir)}/`);
   // 4. hook scripts
-  const hooksDst = path.join(projectDir, ".rulesync", "hooks");
+  const hooksDst = path.join(projectSrc(projectDir), "hooks");
   mkdirSync(hooksDst, { recursive: true });
   for (const f of walk(path.join(P.core, "hooks"))) cpSync(f, path.join(hooksDst, path.basename(f)));
   // 5. gitignore
   const gi = path.join(projectDir, ".gitignore");
   const add = readFileSync(path.join(tpl, "gitignore.append"), "utf8");
   const cur = existsSync(gi) ? readFileSync(gi, "utf8") : "";
-  if (!cur.includes(".rulesync.local/")) { writeFileSync(gi, cur + (cur.endsWith("\n") || !cur ? "" : "\n") + add); log(`  ${c.green("update")}  .gitignore`); }
+  if (!cur.includes("rulesync.local/")) { writeFileSync(gi, cur + (cur.endsWith("\n") || !cur ? "" : "\n") + add); log(`  ${c.green("update")}  .gitignore`); }
   // 6. generate
   regen(projectDir, {});
   log("");
   log(c.bold("next:"));
-  log("  1. Fill in .rulesync/rules/project.md (what the project is, run/test/lint commands), then `ai regen`.");
+  log(`  1. Fill in ${srcRel(projectDir)}/rules/project.md (what the project is, run/test/lint commands), then \`ai regen\`.`);
   const envVars = collectEnvRefs(projectDir);
   if (envVars.length) log(`  2. MCP servers need these environment variables: ${envVars.join(", ")}  (local/secrets.env or the project's .env.local)`);
   log(`  ${envVars.length ? 3 : 2}. git add -A && git commit -m "chore: attach ai workspace (${profile.name})"`);
 }
 
 function collectEnvRefs(projectDir) {
-  const files = [path.join(P.core, "mcp.jsonc"), path.join(projectDir, ".rulesync", "mcp.jsonc")].filter(existsSync);
+  const files = [path.join(P.core, "mcp.jsonc"), path.join(projectSrc(projectDir), "mcp.jsonc")].filter(existsSync);
   const vars = new Set();
   for (const f of files) for (const m of readFileSync(f, "utf8").matchAll(/\$\{([A-Z0-9_]+)\}/g)) vars.add(m[1]);
   return [...vars];
@@ -306,9 +327,9 @@ function collectEnvRefs(projectDir) {
 // regen (project)
 // ---------------------------------------------------------------------------------------------
 function regen(projectDir, { check = false, outputRoot = null } = {}) {
-  const staged = stageCore("project", ".rulesync/hooks");
-  const roots = [staged, path.join(projectDir, ".rulesync")];
-  const local = path.join(projectDir, ".rulesync.local");
+  const staged = stageCore("project", `${srcRel(projectDir)}/hooks`);
+  const roots = [staged, projectSrc(projectDir)];
+  const local = localOverlay(projectDir);
   if (existsSync(local)) roots.push(local);
   const args = ["generate", "--input-roots", ...roots, "--targets", ALL_PROJECT_TARGETS.join(","), "--features", CONFIG.features.join(",")];
   if (outputRoot) args.push("--output-roots", outputRoot);
@@ -320,12 +341,12 @@ function regen(projectDir, { check = false, outputRoot = null } = {}) {
 function cmdRegen(args) {
   ensureRulesync();
   const projectDir = path.resolve(args._[1] ?? process.cwd());
-  if (!existsSync(path.join(projectDir, ".rulesync"))) die(`no .rulesync/ in ${projectDir}. Run: ai init --profile <name>`);
+  if (!existsSync(projectSrc(projectDir))) die(`no ${PROJECT_AI_DIR}/rulesync/ in ${projectDir}. Run: ai init --profile <name>`);
   if (args.flags["refresh-profile"]) {
-    const manifest = readJsonIf(path.join(projectDir, ".rulesync", ".profile.json"));
-    if (!manifest) die("no .rulesync/.profile.json - project was not initialised with a profile");
+    const manifest = readJsonIf(path.join(projectSrc(projectDir), ".profile.json"));
+    if (!manifest) die("no .profile.json in the project source dir - project was not initialised with a profile");
     // detect local divergence before overwriting
-    const rs = path.join(projectDir, ".rulesync");
+    const rs = projectSrc(projectDir);
     const diverged = [];
     for (const [rel, info] of Object.entries(manifest.items)) {
       if (rel.startsWith("mcp/")) continue;

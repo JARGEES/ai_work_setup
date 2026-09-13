@@ -1,5 +1,5 @@
 
 # --- ai workspace (added by `ai init`) ---
-.rulesync.local/
-.rulesync/rules/*.local.md
+ai/rulesync.local/
+ai/rulesync/rules/*.local.md
 plans/*.local.md

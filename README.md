@@ -24,7 +24,7 @@ Already cloned? `./ai.ps1 sync` (Windows) or `./ai.sh sync`. Bootstrap adds an `
 
 | I want to... | run |
 |---|---|
-| attach a project | `cd <repo>; ai init --profile python-api` -> fill `.rulesync/rules/project.md` -> `ai regen` -> commit |
+| attach a project | `cd <repo>; ai init --profile python-api` -> fill `ai/rulesync/rules/project.md` -> `ai regen` -> commit |
 | leave a task | inside any agent: `/handoff` |
 | pick a task up (any tool, any machine, the web) | `/resume` |
 | pull latest rules into a project | `ai regen` -> commit the diff |
