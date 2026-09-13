@@ -367,7 +367,9 @@ function cmdRegen(args) {
     for (const f of walk(tmp)) {
       const rel = path.relative(tmp, f);
       const live = path.join(projectDir, rel);
-      if (!existsSync(live) || readFileSync(live, "utf8") !== readFileSync(f, "utf8")) stale.push(fwd(rel));
+      // compare with normalised line endings: git autocrlf checkouts rewrite LF -> CRLF on Windows
+      const norm = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
+      if (!existsSync(live) || norm(live) !== norm(f)) stale.push(fwd(rel));
     }
     if (stale.length) { log(c.red(`stale generated files (${stale.length}):`)); for (const s of stale) log("  " + s); log(c.dim("run `ai regen` and commit.")); process.exit(1); }
     log(c.green("generated files are up to date."));
