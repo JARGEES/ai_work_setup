@@ -1,0 +1,640 @@
+<title>Agentic Workspace Atlas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#F1F3F6; --surface:#FFFFFF; --surface-2:#E8ECF1; --ink:#17212B; --muted:#5D6C7B; --line:#CBD3DC;
+  --src:#0F6E56; --src-soft:#DDEFE8; --gen:#B4761C; --gen-soft:#F6E9D3; --state:#5B4BB5; --state-soft:#E6E1F6;
+  --engine:#33475B; --engine-soft:#DDE4EC; --remote:#7A6A55; --remote-soft:#EDE7DC;
+  --code-bg:#EEF1F5; --focus:#0F6E56;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1317; --surface:#161C22; --surface-2:#1E262E; --ink:#E6EAEE; --muted:#98A5B2; --line:#2C3741;
+    --src:#3BB894; --src-soft:#12332A; --gen:#E2A751; --gen-soft:#3A2A10; --state:#9A8CE6; --state-soft:#26213F;
+    --engine:#AFC0D1; --engine-soft:#26313D; --remote:#C4B08F; --remote-soft:#2E281F;
+    --code-bg:#1B222A; --focus:#3BB894;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1317; --surface:#161C22; --surface-2:#1E262E; --ink:#E6EAEE; --muted:#98A5B2; --line:#2C3741;
+  --src:#3BB894; --src-soft:#12332A; --gen:#E2A751; --gen-soft:#3A2A10; --state:#9A8CE6; --state-soft:#26213F;
+  --engine:#AFC0D1; --engine-soft:#26313D; --remote:#C4B08F; --remote-soft:#2E281F;
+  --code-bg:#1B222A; --focus:#3BB894;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--src)}
+code,pre,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--code-bg);padding:.1em .35em;border-radius:3px}
+pre{background:var(--code-bg);padding:14px 16px;border-radius:6px;overflow-x:auto;line-height:1.5;margin:0}
+pre code{background:none;padding:0;font-size:12.5px}
+h1,h2,h3{font-family:var(--cond);font-weight:600;letter-spacing:-.005em;text-wrap:balance;margin:0}
+h1{font-size:40px;line-height:1.05}
+h2{font-size:26px;line-height:1.15;margin-bottom:6px}
+h3{font-size:17px;margin-bottom:4px}
+p{margin:0 0 10px;max-width:68ch}
+.eyebrow{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:36px 28px 80px}
+nav.toc{position:sticky;top:24px;align-self:start;font-size:13px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:5px 0 5px 12px;border-left:2px solid var(--line)}
+nav.toc a:hover,nav.toc a.active{color:var(--ink);border-left-color:var(--src)}
+nav.toc .eyebrow{margin:0 0 10px 14px}
+header.hero{margin-bottom:44px;display:grid;gap:14px}
+header .status{display:flex;flex-wrap:wrap;gap:8px 18px;font:12.5px var(--mono);color:var(--muted)}
+header .status b{color:var(--ink);font-weight:500}
+section{margin-bottom:56px;scroll-margin-top:24px}
+.lede{font-size:17px;max-width:64ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px 28px}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;align-items:baseline;font-size:14px}
+.kv dt{font-family:var(--mono);font-size:12.5px;color:var(--src);white-space:nowrap}
+.kv dd{margin:0;color:var(--ink)}
+.kv dd small{color:var(--muted)}
+.role{display:inline-block;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:3px;border:1px solid}
+.role.src{color:var(--src);border-color:var(--src);background:var(--src-soft)}
+.role.gen{color:var(--gen);border-color:var(--gen);background:var(--gen-soft)}
+.role.state{color:var(--state);border-color:var(--state);background:var(--state-soft)}
+.role.engine{color:var(--engine);border-color:var(--engine);background:var(--engine-soft)}
+.role.remote{color:var(--remote);border-color:var(--remote);background:var(--remote-soft)}
+.role.harness{color:var(--ink);border-color:var(--line);background:var(--surface)}
+
+/* ---- flow chart ---- */
+.flow{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.flow-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);background:var(--surface-2);overflow-x:auto}
+.flow-tabs button{appearance:none;border:0;background:transparent;color:var(--muted);font:500 13.5px var(--sans);padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.flow-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--src);background:var(--surface)}
+.flow-tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.flow-body{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+@media (max-width:900px){.flow-body{grid-template-columns:1fr}.wrap{grid-template-columns:1fr}nav.toc{display:none}}
+.flow-canvas{padding:14px;overflow-x:auto}
+.flow-canvas svg{display:block;max-width:100%;height:auto;font-family:var(--sans)}
+.flow-panel{border-left:1px solid var(--line);padding:16px 18px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px;min-height:340px}
+@media (max-width:900px){.flow-panel{border-left:0;border-top:1px solid var(--line)}}
+.flow-panel h3{font-size:18px}
+.flow-panel p{font-size:13.5px;margin:0}
+.flow-panel .files{font:12px/1.6 var(--mono);color:var(--muted);white-space:pre-wrap;word-break:break-word}
+.flow-panel .cmd{font:12.5px var(--mono);background:var(--code-bg);padding:8px 10px;border-radius:4px;white-space:pre-wrap;word-break:break-word}
+.flow-controls{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);flex-wrap:wrap}
+.flow-controls button{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 12.5px var(--sans);padding:6px 11px;border-radius:4px;cursor:pointer}
+.flow-controls button:hover{border-color:var(--src)}
+.flow-controls button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.flow-controls .step{margin-left:auto;font-family:var(--mono);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+.legend .l-src::before{border-color:var(--src);background:var(--src-soft)}
+.legend .l-gen::before{border-color:var(--gen);background:var(--gen-soft)}
+.legend .l-state::before{border-color:var(--state);background:var(--state-soft)}
+.legend .l-engine::before{border-color:var(--engine);background:var(--engine-soft)}
+.legend .l-harness::before{border-color:var(--ink);background:var(--surface)}
+.legend .l-remote::before{border-color:var(--remote);background:var(--remote-soft);border-style:dashed}
+/* svg node styles */
+.node{cursor:pointer}
+.node rect{stroke-width:1.5;transition:stroke-width .15s}
+.node.src rect{fill:var(--src-soft);stroke:var(--src)}
+.node.gen rect{fill:var(--gen-soft);stroke:var(--gen)}
+.node.state rect{fill:var(--state-soft);stroke:var(--state)}
+.node.engine rect{fill:var(--engine-soft);stroke:var(--engine)}
+.node.harness rect{fill:var(--surface);stroke:var(--ink)}
+.node.remote rect{fill:var(--remote-soft);stroke:var(--remote);stroke-dasharray:5 3}
+.node text{fill:var(--ink);font-size:13px;font-weight:500;pointer-events:none}
+.node text.sub{fill:var(--muted);font-size:11px;font-weight:400;font-family:var(--mono)}
+.node.active rect,.node:hover rect{stroke-width:3}
+.node.dim{opacity:.35}
+.edge path{fill:none;stroke:var(--muted);stroke-width:1.5}
+.edge.active path{stroke:var(--src);stroke-width:2.5}
+.edge.dim{opacity:.2}
+.edge text{fill:var(--muted);font-size:11px;font-family:var(--mono)}
+.edge.active text{fill:var(--src)}
+.edge rect{fill:var(--surface)}
+.edge.active rect{fill:var(--surface)}
+marker path{fill:var(--muted)}
+.node:focus-visible rect{outline:2px solid var(--focus)}
+@media (prefers-reduced-motion:reduce){.node rect{transition:none}}
+
+/* ---- tables ---- */
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font:500 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td code{font-size:12px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.tablewrap table{min-width:720px}
+.tree{display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:18px 26px;align-items:start}
+@media (max-width:760px){.tree{grid-template-columns:1fr}}
+.tree pre{font-size:12.5px}
+.note{border-left:3px solid var(--src);padding:8px 14px;background:var(--surface);border-radius:0 6px 6px 0;font-size:14px;max-width:72ch}
+.note.gen{border-left-color:var(--gen)}
+.diff li{margin-bottom:8px;max-width:76ch}
+.diff b{font-weight:600}
+ol.steps{padding-left:20px;max-width:72ch}
+ol.steps li{margin-bottom:8px}
+footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Sections">
+  <div class="eyebrow">Atlas</div>
+  <a href="#idea">The idea</a>
+  <a href="#flow">Interactive flow</a>
+  <a href="#home">~/ai - the workspace</a>
+  <a href="#project">Inside a project</a>
+  <a href="#matrix">Who reads what</a>
+  <a href="#commands">Commands</a>
+  <a href="#handoff">Handoff</a>
+  <a href="#machines">Many machines</a>
+  <a href="#diff">vs. the handbook</a>
+  <a href="#open">Open items</a>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">As built - 13 September 2026</div>
+  <h1>Agentic Workspace Atlas</h1>
+  <p class="lede">One canonical folder feeds five coding agents on every machine; a single file carries task state between them. This page describes the workspace <em>as it actually runs</em> today, not the generic handbook.</p>
+  <div class="status">
+    <span>workspace <b>C:\Users\Danny\ai</b></span>
+    <span>engine <b>ai.mjs -> rulesync 16.27</b></span>
+    <span>runtime <b>Node 22 (fnm)</b></span>
+    <span>harnesses <b>Claude Code · Codex · Gemini · Copilot · Cursor</b></span>
+    <span>attached repo <b>stonksAL-Platform- @ feat/ai-workspace</b></span>
+  </div>
+</header>
+
+<section id="idea">
+  <h2>The idea in three sentences</h2>
+  <p>Every coding agent needs the same things - your standing orders, the project's facts, the tools it may reach, a few reusable procedures - but each stores them in its own folder and format. So you write them <span class="role src">once</span> in <code>~/ai</code>, and an engine copies them into every tool's shape, both in your home directory and inside each project. When you stop, the agent writes <span class="role state">HANDOFF.md</span>; the next agent - any tool, any machine, the web - reads it first.</p>
+  <div class="legend" aria-hidden="true">
+    <span class="l-src">source of truth (you edit)</span>
+    <span class="l-engine">engine</span>
+    <span class="l-gen">generated (never edit)</span>
+    <span class="l-harness">harness / agent</span>
+    <span class="l-state">task state</span>
+    <span class="l-remote">remote / other machine</span>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="eyebrow">Interactive</div>
+  <h2>How it flows</h2>
+  <p>Click any box for what it is, which files it owns, and the command behind it. <b>Play</b> walks the path in order.</p>
+  <div class="flow">
+    <div class="flow-tabs" role="tablist" id="tabs"></div>
+    <div class="flow-body">
+      <div class="flow-canvas" id="canvas"></div>
+      <aside class="flow-panel" id="panel" aria-live="polite">
+        <span class="role" id="p-kind">start</span>
+        <h3 id="p-title">Pick a box</h3>
+        <p id="p-body">Or press Play to step through the whole path.</p>
+        <div class="files" id="p-files"></div>
+        <div class="cmd" id="p-cmd" hidden></div>
+      </aside>
+    </div>
+    <div class="flow-controls">
+      <button id="play">Play</button>
+      <button id="prev">Prev</button>
+      <button id="next">Next</button>
+      <button id="reset">Reset</button>
+      <span id="caption"></span>
+      <span class="step" id="stepno"></span>
+    </div>
+  </div>
+</section>
+
+<section id="home">
+  <h2><code>~/ai</code> - the workspace repository</h2>
+  <p>A private git repo cloned on every machine. Everything below <code>core/</code> and <code>library/</code> is plain Markdown/JSONC with a small frontmatter header; nothing in a body names a tool (<code>ai validate</code> enforces it).</p>
+  <div class="tree">
+<pre><code>~/ai/
+├── ai.ps1  ai.sh         wrappers (ensure Node 22, run engine)
+├── core/                 <span class="role src">always-on</span>
+│   ├── rules/            00-identity 10-workflow 20-handoff
+│   │                     30-quality 40-git 50-security
+│   ├── skills/           handoff planning systematic-debugging
+│   │                     code-review writing-skills
+│   ├── subagents/        reviewer security-reviewer
+│   │                     test-writer researcher
+│   ├── commands/         handoff resume plan review ship
+│   ├── hooks.jsonc + hooks/   pre-tool-guard.mjs
+│   │                          handoff-check.mjs
+│   ├── mcp.jsonc         github, context7
+│   ├── permissions.jsonc
+│   └── overrides/        (empty on purpose)
+├── library/              <span class="role src">opt-in</span>
+│   ├── rules/task/       implement debug review data-analysis
+│   ├── rules/stack/      python typescript node react sql
+│   ├── rules/infra/      docker github-actions terraform
+│   │                     kubernetes secrets
+│   ├── skills/           db-migration
+│   ├── subagents/        dba infra-reviewer
+│   └── mcp/              postgres playwright
+├── profiles/             base python-api python-web react-app
+│                         fullstack-ts data-ml infra-terraform
+├── templates/project/    ai/README ai/rulesync/rules/project.md
+│                         HANDOFF.md gitignore.append
+├── engine/               ai.mjs config.json
+├── bootstrap/            install.ps1 install.sh secrets.example.env
+├── local/                <span class="role remote">gitignored</span>
+│                         secrets.env machine.jsonc overlay/
+├── docs/                 guides, design, handbook PDF, build notes
+└── .github/workflows/    validate.yml (CI)</code></pre>
+    <dl class="kv">
+      <dt>core/</dt><dd>Loaded everywhere: every harness, every project, every machine. Six short rules are concatenated into each tool's root instruction file; skills load on demand; subagents, commands, hooks, MCP and permissions are generated per tool.</dd>
+      <dt>library/</dt><dd>Nothing here applies until a profile selects it. Rules are <code>root: false</code> with file globs, so a Terraform rule never reaches a React project.</dd>
+      <dt>profiles/</dt><dd>Named lists of library items. <code>python-web</code> = python + sql + typescript + react + docker + github-actions rules, db-migration skill, dba subagent, postgres + playwright MCP. A profile is a list, not a copy.</dd>
+      <dt>templates/</dt><dd>What <code>ai init</code> drops into a repo: <code>ai/README.md</code>, an empty project rule, a <code>HANDOFF.md</code> skeleton, gitignore lines.</dd>
+      <dt>engine/</dt><dd>One Node file. <code>sync</code> · <code>init</code> · <code>regen</code> · <code>validate</code> · <code>verify</code>. It stages <code>core/</code> into <code>.build/</code> (resolving hook paths), then calls <code>rulesync generate</code>. rulesync never reads <code>core/</code> directly.</dd>
+      <dt>bootstrap/</dt><dd>New machine: fnm -> Node 22, rulesync, clone, create <code>local/</code>, sync, list missing harness CLIs, verify. Never installs a harness for you.</dd>
+      <dt>local/</dt><dd>This machine only. <code>secrets.env</code> (loaded by the shell profile), <code>machine.jsonc</code> (which harnesses to sync), <code>overlay/</code> (extra rulesync tree layered on core during <code>ai sync</code>).</dd>
+      <dt>docs/</dt><dd>Plain-language guide, how-it-works, design (decisions D1-D7), file guide, project flow, deployed state, build notes, the PDF handbook.</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="project">
+  <h2>Inside a project</h2>
+  <p>After <code>ai init --profile python-web</code> a repository has two kinds of new content: a folder you edit, and files each tool reads at a fixed path. The second kind is committed on purpose - cloud agents and teammates clone the repo and need nothing installed.</p>
+  <div class="tree">
+<pre><code>repo/
+├── ai/                          <span class="role src">you edit</span>
+│   ├── README.md                explains this split
+│   ├── rulesync/                canonical project tree
+│   │   ├── rules/project.md     what this is, run/test/lint
+│   │   ├── rules/stack-*.md     copied from profile
+│   │   ├── commands/            project-only commands
+│   │   ├── skills/  subagents/
+│   │   ├── mcp.jsonc            core servers + profile picks
+│   │   ├── hooks/*.mjs          copied hook scripts
+│   │   └── .profile.json        which profile, item hashes
+│   ├── rulesync.local/          machine-only, gitignored
+│   └── imported-legacy/         old config, reference only
+├── HANDOFF.md                   <span class="role state">task state</span>
+│
+├── AGENTS.md  CLAUDE.md         <span class="role gen">generated</span>
+├── .claude/   rules commands agents skills settings.json
+├── .codex/    config.toml agents/*.toml hooks.json rules/
+├── .agents/   skills rules memories workflows agents
+│              hooks.json mcp_config.json
+├── .cursor/   rules/*.mdc commands agents skills
+│              mcp.json hooks.json cli.json
+├── .github/   copilot-instructions.md instructions/
+│              prompts/ agents/ skills/ hooks/ mcp.json
+├── .vscode/   mcp.json settings.json
+└── .mcp.json</code></pre>
+    <div>
+      <h3>What <code>ai init</code> does, in order</h3>
+      <ol class="steps">
+        <li>Detects the git root and any existing <code>CLAUDE.md</code>, <code>.cursorrules</code>, <code>GEMINI.md</code>, <code>copilot-instructions.md</code>.</li>
+        <li>Copies the templates - never overwrites an existing file unless <code>--force</code>.</li>
+        <li>Imports those existing instruction files into <code>ai/rulesync/rules/imported-&lt;tool&gt;.md</code> (demoted to non-root) so nothing is lost.</li>
+        <li>Resolves the profile (with <code>extends</code>) and copies each item from <code>library/</code> into <code>ai/rulesync/</code>; merges MCP servers by name; records hashes in <code>.profile.json</code>.</li>
+        <li>Copies the hook scripts to <code>ai/rulesync/hooks/</code>.</li>
+        <li>Appends <code>ai/rulesync.local/</code> and <code>*.local.md</code> to <code>.gitignore</code>.</li>
+        <li>Generates: <code>rulesync generate --input-roots &lt;staged core&gt; ai/rulesync ai/rulesync.local</code> for all seven targets. Later roots win per file; MCP merges per server; hooks/permissions are whole-file.</li>
+      </ol>
+      <div class="note gen"><b>Regenerate, never edit.</b> <code>ai regen</code> after any change under <code>ai/rulesync/</code> or after <code>~/ai</code> moved on. <code>ai regen --check</code> reports drift (line endings ignored) and is the guard against hand-edits.</div>
+      <div class="note" style="margin-top:12px"><b>StonksAl specifics.</b> The spec-driven workflow's five prompts became project commands under <code>ai/rulesync/commands/</code>; their planning doc is <code>SPEC.md</code> (was <code>AGENTS.md</code>, which every harness reads as instructions). <code>PROGRESS.md</code> stays the durable log; <code>HANDOFF.md</code> is what to do <em>now</em>.</div>
+    </div>
+  </div>
+</section>
+
+<section id="matrix">
+  <h2>Who reads what</h2>
+  <p>Where each primitive lands, taken from the generator's actual output. <em>Project</em> paths are relative to the repo; <em>user</em> paths are in your home directory after <code>ai sync</code>.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Primitive</th><th>Claude Code</th><th>Codex CLI</th><th>Gemini (Antigravity CLI)</th><th>Copilot (VS Code + CLI)</th><th>Cursor</th></tr></thead>
+    <tbody>
+      <tr><td>Rules <small>(root)</small></td><td><code>CLAUDE.md</code><br><code>~/.claude/CLAUDE.md</code></td><td><code>AGENTS.md</code><br><code>~/.codex/AGENTS.md</code></td><td><code>AGENTS.md</code><br><code>~/.gemini/GEMINI.md</code></td><td><code>.github/copilot-instructions.md</code><br><code>~/.copilot/copilot-instructions.md</code></td><td><code>.cursor/rules/*.mdc</code><br><small>no user-scope rules</small></td></tr>
+      <tr><td>Rules <small>(modular)</small></td><td><code>.claude/rules/*.md</code></td><td><code>.agents/memories/*.md</code></td><td><code>.agents/rules/*.md</code></td><td><code>.github/instructions/*.instructions.md</code></td><td><code>.cursor/rules/*.mdc</code></td></tr>
+      <tr><td>Skills</td><td><code>.claude/skills/</code><br><code>~/.claude/skills/</code></td><td><code>.agents/skills/</code><br><code>~/.agents/skills/</code></td><td><code>.agents/skills/</code><br><code>~/.gemini/antigravity-cli/skills/</code></td><td><code>.github/skills/</code><br><code>~/.copilot/skills/</code></td><td><code>.cursor/skills/</code><br><code>~/.cursor/skills/</code></td></tr>
+      <tr><td>Commands</td><td><code>.claude/commands/</code><br><code>~/.claude/commands/</code></td><td><small>user scope only</small><br><code>~/.codex/prompts/</code></td><td><code>.agents/workflows/</code><br><code>~/.gemini/antigravity-cli/global_workflows/</code></td><td><code>.github/prompts/*.prompt.md</code><br><small>CLI: none</small></td><td><code>.cursor/commands/</code><br><code>~/.cursor/commands/</code></td></tr>
+      <tr><td>Subagents</td><td><code>.claude/agents/</code></td><td><code>.codex/agents/*.toml</code></td><td><code>.agents/agents/</code></td><td><code>.github/agents/*.agent.md</code></td><td><code>.cursor/agents/</code></td></tr>
+      <tr><td>MCP servers</td><td><code>.mcp.json</code><br><code>~/.claude.json</code></td><td><code>.codex/config.toml</code> <small>replaced wholesale</small></td><td><code>.agents/mcp_config.json</code><br><code>~/.gemini/config/mcp_config.json</code></td><td><code>.vscode/mcp.json</code> · <code>.github/mcp.json</code><br><code>~/.copilot/mcp-config.json</code></td><td><code>.cursor/mcp.json</code> <small>replaced wholesale</small></td></tr>
+      <tr><td>Hooks</td><td><code>.claude/settings.json</code></td><td><code>.codex/hooks.json</code></td><td><code>.agents/hooks.json</code></td><td><code>.github/hooks/*.json</code></td><td><code>.cursor/hooks.json</code></td></tr>
+      <tr><td>Permissions</td><td><code>.claude/settings.json</code> <small>merged</small></td><td><code>.codex/config.toml</code> + <code>.codex/rules/</code></td><td><small>user scope only</small></td><td><code>.vscode/settings.json</code></td><td><code>.cursor/cli.json</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="commands">
+  <h2>Commands</h2>
+  <div class="grid2">
+    <div>
+      <h3>Engine (shell)</h3>
+      <dl class="kv">
+        <dt>ai sync</dt><dd>core (+ <code>local/overlay</code>) -> this machine's user-scope files, for the harnesses in <code>local/machine.jsonc</code> (default: all). Idempotent; merges into existing Claude settings, replaces Codex/Cursor MCP lists.</dd>
+        <dt>ai init --profile p</dt><dd>Attach the workspace to the current repo (see steps above).</dd>
+        <dt>ai regen</dt><dd>Regenerate a project. <code>--check</code> = CI drift test. <code>--refresh-profile</code> re-copies library items and refuses if you edited them locally (<code>--force</code> to override).</dd>
+        <dt>ai validate</dt><dd>Lint <code>core/</code>, <code>library/</code>, <code>profiles/</code>: frontmatter, skill naming, tool names in bodies, secret patterns, absolute paths, dangling profile references.</dd>
+        <dt>ai verify</dt><dd>Table of what each harness on this machine can see.</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Inside any agent (slash commands)</h3>
+      <dl class="kv">
+        <dt>/handoff</dt><dd>Gather git/test evidence, rewrite <code>HANDOFF.md</code>, commit <code>handoff: ...</code>, push.</dd>
+        <dt>/resume</dt><dd>Read <code>HANDOFF.md</code>, check head, run its Verify commands, propose the next step.</dd>
+        <dt>/plan</dt><dd>Planning skill -> <code>plans/&lt;date&gt;-&lt;topic&gt;.md</code>, no code.</dd>
+        <dt>/review</dt><dd>Code-review skill: ranked findings with <code>file:line</code>.</dd>
+        <dt>/ship</dt><dd>Full checks, commit hygiene, PR description draft.</dd>
+      </dl>
+      <h3 style="margin-top:16px">StonksAl only</h3>
+      <dl class="kv">
+        <dt>/start-module M33</dt><dd>Load SPEC/TASKS/PROGRESS/DECISIONS, plan-only first turn.</dd>
+        <dt>/update-progress</dt><dd>Append to PROGRESS, DECISIONS when needed, flip module status.</dd>
+        <dt>/define-tasks</dt><dd>SPEC.md -> TASKS.md module breakdown.</dd>
+        <dt>/add-task · /change-design</dt><dd>New orthogonal scope · modify existing scope with impact analysis.</dd>
+      </dl>
+      <p><small>Codex gets the core commands only from user scope (<code>~/.codex/prompts</code>); Copilot CLI has no command mechanism - paste the prompt.</small></p>
+    </div>
+  </div>
+</section>
+
+<section id="handoff">
+  <h2>Handoff</h2>
+  <div class="grid2">
+    <div>
+      <p>Conversations belong to one tool on one machine. <code>HANDOFF.md</code> at the repo root does not - it travels with git and every harness's rules say: read it first, keep it current, rewrite it before stopping.</p>
+      <p>A <code>stop</code> hook nudges when files changed but <code>HANDOFF.md</code> did not. It never writes the note for you: a handoff is a claim, and claims are made deliberately - "tests pass" means you ran them in this session.</p>
+      <p>Optional later upgrades that plug in as MCP servers without changing this file protocol: a shared memory server (automatic capture across machines) and a coordination server for two agents editing one repo at once.</p>
+    </div>
+<pre><code># HANDOFF
+updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;sha&gt;
+
+## Goal
+## Status            done / in progress / blocked, one line each
+## Decisions         what + why; rejected alternatives
+## Tried &amp; failed    so nobody repeats it
+## Open questions    for the human; which steps they block
+## Next steps        ordered, small, verifiable
+## Verify            exact commands and what "pass" looks like
+## Danger zones      fragile files and why</code></pre>
+  </div>
+</section>
+
+<section id="machines">
+  <h2>Many machines, anywhere</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>State</th><th>Lives in</th><th>Moves by</th><th>Identical everywhere?</th></tr></thead>
+    <tbody>
+      <tr><td>Workspace content</td><td><code>~/ai</code> repository</td><td><code>git pull</code></td><td>yes</td></tr>
+      <tr><td>User-scope tool files</td><td>each machine's home</td><td>regenerated by <code>ai sync</code></td><td>yes, minus harnesses not installed there</td></tr>
+      <tr><td>Project config + HANDOFF.md</td><td>project repository</td><td><code>git pull / push</code></td><td>yes</td></tr>
+      <tr><td>Secrets, machine overrides</td><td><code>~/ai/local/</code></td><td>you, once per machine</td><td>no - on purpose</td></tr>
+      <tr><td>Chat sessions</td><td>each harness, each machine</td><td>never</td><td>no - nothing depends on them</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:14px"><b>New machine:</b> <code>bootstrap/install.ps1</code> (or <code>.sh</code>) -> fill <code>local/secrets.env</code> -> new shell -> <code>ai verify</code>. About ten minutes; the repo is the backup. <b>From a browser or phone:</b> cloud agents (Claude web, Codex cloud, Copilot coding agent) clone the project repo and read the committed <code>AGENTS.md</code>/<code>CLAUDE.md</code>/skills/<code>HANDOFF.md</code>; Tailscale SSH reaches the desktop's local harnesses.</p>
+</section>
+
+<section id="diff">
+  <h2>Where reality differs from the handbook</h2>
+  <p>The PDF describes the design; these are the facts that only surfaced while building.</p>
+  <ul class="diff">
+    <li><b>Project source lives at <code>ai/rulesync/</code></b> (with <code>ai/rulesync.local/</code>, <code>ai/imported-legacy/</code>, <code>ai/README.md</code>), not <code>.rulesync/</code> at the root - one visible folder, product code untouched. Repos attached with the old layout are still detected.</li>
+    <li><b>The engine is rulesync 16 wrapped by <code>ai.mjs</code></b>; the commands are <code>ai sync | init | regen | validate | verify</code>, not <code>engine/sync</code> etc. rulesync needs Node &ge; 22 - installed via <code>fnm</code> next to the machine's Node 20.</li>
+    <li><b>Global sync is not the weak link the docs suggested:</b> <code>rulesync --global</code> writes all seven primitives for all five harnesses (85 files on this machine). Existing Claude settings are merged; Codex and Cursor MCP lists are replaced wholesale - every server must be declared canonically.</li>
+    <li><b>Gemini CLI is "Antigravity CLI" to the generator:</b> rules in <code>~/.gemini/GEMINI.md</code>, MCP in <code>~/.gemini/config/mcp_config.json</code>, skills in <code>~/.gemini/antigravity-cli/skills/</code>. Unverified against a real install yet.</li>
+    <li><b>Commands are uneven:</b> Codex only at user scope, Copilot CLI none, Cursor has no user-scope rules file (project scope only).</li>
+    <li><b>Permissions carry no <code>"*": "ask"</code> catch-all</b> - it could override a harness's own auto/permission mode. Explicit allow/deny lists only; the pre-tool guard hook is the second line of defence.</li>
+    <li><b>Hooks are Node scripts</b> (<code>pre-tool-guard.mjs</code> with a 13-case test suite, <code>handoff-check.mjs</code>), identical on Windows and Unix. The guard is live in Claude Code sessions - it blocked two of its own build commands, which is how heredoc handling got added.</li>
+    <li><b>Root instruction files are concatenations:</b> the six core rules plus the project rule become one <code>AGENTS.md</code>/<code>CLAUDE.md</code> (about 200 lines); library rules are modular files each tool loads by glob.</li>
+    <li><b>StonksAl:</b> the spec-driven workflow's <code>AGENTS.md</code> spec became <code>SPEC.md</code>; its five prompts are now cross-tool commands; a foreign Copilot template from another project was parked in <code>ai/imported-legacy/</code>.</li>
+  </ul>
+</section>
+
+<section id="open">
+  <h2>Open items</h2>
+  <ul class="diff">
+    <li>Push <code>~/ai</code> to a private GitHub repo and replace <code>&lt;you&gt;</code> in README/bootstrap URLs.</li>
+    <li>Install and log in to Codex, Gemini/Antigravity, Copilot CLIs; <code>ai verify</code>; confirm each loads the generated files.</li>
+    <li>StonksAl: recreate <code>SPEC.md</code> (<code>git show f00050c:AGENTS.md</code> or a fresh planning session) - blocks <code>/start-module</code>; then the first real cross-tool <code>/resume</code> in Cursor.</li>
+    <li>Mine the research clones (<code>C:\ai_workspace</code>, partly moved to <code>C:\StonksAl\ai_workspace</code>) into <code>library/</code>: superpowers skills, ECC infra agents, claude-skills.</li>
+    <li>Decide on ai-memory / concord-mcp as optional handoff upgrades.</li>
+  </ul>
+</section>
+
+<footer>Generated from the workspace state on 2026-09-13. Sources: <code>~/ai/docs/*</code>, <code>~/ai/engine/ai.mjs</code>, the generator's output in <code>stonksAL-Platform-</code>.</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  // ------------------------------------------------------------------ data
+  // Node kinds: src (you edit), engine, gen (generated), harness, state, remote
+  const N = (id,x,y,kind,label,sub,detail)=>({id,x,y,w:200,h:64,kind,label,sub,...detail});
+  const flows = {
+    overview: {
+      title: "Overview",
+      w: 1100, h: 520,
+      caption: "Source feeds engine; engine writes user-scope and project files; harnesses read them; HANDOFF.md carries state through git.",
+      nodes: [
+        N("home",30,60,"src","~/ai  (git repo)","core · library · profiles",{
+          body:"The one place you edit. Six always-on rules, five skills, four subagents, five commands, hooks, MCP baseline, permissions - plus an opt-in library and named profiles.",
+          files:"core/rules/*.md\ncore/skills/*/SKILL.md\ncore/subagents/*.md\ncore/commands/*.md\ncore/hooks.jsonc  core/mcp.jsonc  core/permissions.jsonc\nlibrary/  profiles/", cmd:"git -C ~/ai pull"}),
+        N("project",30,200,"src","project  ai/rulesync/","project rule · profile · cmds",{
+          body:"The project's own canonical tree: what the project is and how to run it, the library items its profile selected, project-only commands (e.g. /start-module), hook scripts, MCP picks.",
+          files:"ai/rulesync/rules/project.md\nai/rulesync/rules/stack-*.md ...\nai/rulesync/commands/*.md\nai/rulesync/mcp.jsonc\nai/rulesync/.profile.json", cmd:"ai init --profile python-web"}),
+        N("local",30,340,"remote","~/ai/local/","secrets · machine.jsonc",{
+          body:"Machine-only and gitignored. Secrets are loaded as environment variables by the shell profile; machine.jsonc lists which harnesses to sync here; overlay/ is an extra rulesync tree layered on core.",
+          files:"local/secrets.env\nlocal/machine.jsonc\nlocal/overlay/", cmd:"cp bootstrap/secrets.example.env local/secrets.env"}),
+        N("engine",320,200,"engine","ai engine","ai.mjs -> rulesync generate",{
+          body:"Stages core/ into .build/ (resolving {{HOOKS_DIR}} to an absolute path for user scope, ai/rulesync/hooks for a project), then runs rulesync generate with the ordered input roots: core, project, local. Later roots win per file.",
+          files:"engine/ai.mjs\n.build/global/core  .build/project/core", cmd:"ai sync            # user scope\nai regen [--check] # project"}),
+        N("global",620,60,"gen","user-scope files","home dir, five harnesses",{
+          body:"Your home-directory tool files, rebuilt from core on every sync (login hook recommended). This is why any harness in any directory already knows your identity, workflow and handoff rules.",
+          files:"~/.claude/CLAUDE.md commands/ agents/ skills/ settings.json\n~/.codex/AGENTS.md prompts/ agents/ config.toml\n~/.gemini/GEMINI.md antigravity-cli/ config/\n~/.copilot/copilot-instructions.md skills/ mcp-config.json\n~/.cursor/commands/ agents/ skills/ mcp.json", cmd:"ai sync && ai verify"}),
+        N("gen",620,200,"gen","generated project files","AGENTS.md CLAUDE.md .cursor ...",{
+          body:"Every tool's project files, generated and committed. The root instruction file is the concatenation of the six core rules and the project rule; library rules become modular files loaded by glob.",
+          files:"AGENTS.md  CLAUDE.md\n.claude/  .codex/  .agents/  .cursor/  .github/\n.vscode/mcp.json  .mcp.json", cmd:"ai regen --check   # drift guard (CI)"}),
+        N("harness",900,130,"harness","any harness","five harnesses, same rules",{
+          body:"Loads user-scope files, then the project's root instruction file, skills on demand, MCP servers, subagents, commands, hooks. Bodies are identical across tools; only the container format differs.",
+          files:"reads: user scope + project scope\nhooks: pre-tool-guard.mjs  handoff-check.mjs", cmd:"/resume  ...work...  /handoff"}),
+        N("handoff",900,300,"state","HANDOFF.md","goal · status · next · verify",{
+          body:"Task state that travels. /handoff rewrites it from git and test evidence and commits it; /resume reads it, checks the recorded head, runs the Verify commands, and proposes the next step.",
+          files:"HANDOFF.md (repo root)\ntemplates/handoff/HANDOFF.md (schema)", cmd:"git commit -m \"handoff: <one line>\" && git push"}),
+        N("git",620,430,"remote","project repo on GitHub","generated files + HANDOFF.md",{
+          body:"Because generated files and HANDOFF.md are committed, the repository alone is enough for a cloud agent or a teammate to work with the same rules and the same task state.",
+          files:"origin/<branch>", cmd:"git pull"}),
+        N("elsewhere",900,430,"harness","other machine / cloud agent","laptop · web · cloud agent",{
+          body:"Clones the project repo; runs /resume. A laptop also has ~/ai (bootstrap + ai sync); a cloud agent needs nothing installed - it reads what is committed.",
+          files:"laptop: ~/ai + ai sync\ncloud: committed files only", cmd:"git pull && /resume"}),
+      ],
+      edges: [
+        {id:"e1",from:"home",to:"engine",label:"reads core + library"},
+        {id:"e2",from:"project",to:"engine",label:"input root"},
+        {id:"e3",from:"local",to:"engine",label:"overlay + secrets"},
+        {id:"e4",from:"engine",to:"global",label:"ai sync"},
+        {id:"e5",from:"engine",to:"gen",label:"ai init / regen"},
+        {id:"e6",from:"global",to:"harness",label:"read at start"},
+        {id:"e7",from:"gen",to:"harness",label:"read at start"},
+        {id:"e8",from:"harness",to:"handoff",label:"/handoff writes"},
+        {id:"e9",from:"handoff",to:"harness",label:"/resume reads",points:[[1000,300],[1000,194]]},
+        {id:"e10",from:"gen",to:"git",label:"committed"},
+        {id:"e11",from:"handoff",to:"git",label:"commit + push"},
+        {id:"e12",from:"git",to:"elsewhere",label:"clone / pull"},
+        {id:"e13",from:"elsewhere",to:"handoff",label:"/resume"},
+      ],
+      steps: ["home","local","engine","global","project","gen","harness","handoff","git","elsewhere"]
+    },
+    attach: {
+      title: "Attach a project",
+      w: 1000, h: 440,
+      caption: "ai init --profile python-web, step by step, then the maintenance loop.",
+      nodes: [
+        N("a1",30,40,"engine","1  detect","git root · existing files",{body:"Finds the repository root and any CLAUDE.md, .cursorrules, GEMINI.md or copilot-instructions.md already there. Warns if not a git repo (handoffs rely on git).",files:"",cmd:"ai init --profile python-web"}),
+        N("a2",270,40,"src","2  templates","README · project.md · HANDOFF",{body:"Copies templates/project into the repo. Existing files are kept unless --force. {{PROJECT_NAME}} becomes the folder name.",files:"ai/README.md\nai/rulesync/rules/project.md\nai/rulesync.local/README.md\nHANDOFF.md",cmd:""}),
+        N("a3",510,40,"src","3  import legacy","imported-<tool>.md",{body:"Runs rulesync import for each pre-existing instruction file, renames the result imported-<tool>.md, demotes it to root:false so project.md stays the root. Nothing is lost; you merge later.",files:"ai/rulesync/rules/imported-claude.md",cmd:"rulesync import --targets claudecode --features rules"}),
+        N("a4",750,40,"src","4  profile items","copied from ~/ai/library",{body:"Resolves the profile chain (python-web extends base), copies each rule/skill/subagent/command into ai/rulesync/, merges MCP servers by name, writes .profile.json with content hashes for later divergence checks.",files:"ai/rulesync/rules/stack-python.md ...\nai/rulesync/skills/db-migration/\nai/rulesync/subagents/dba.md\nai/rulesync/mcp.jsonc\nai/rulesync/.profile.json",cmd:""}),
+        N("a5",750,170,"src","5  hooks + gitignore","scripts + .gitignore lines",{body:"Copies core/hooks/*.mjs to ai/rulesync/hooks/ so project hook commands resolve relative to the repo root; appends ai/rulesync.local/ and *.local.md to .gitignore.",files:"ai/rulesync/hooks/pre-tool-guard.mjs\nai/rulesync/hooks/handoff-check.mjs\n.gitignore",cmd:""}),
+        N("a6",510,170,"engine","6  generate","core + project + local",{body:"rulesync generate over three ordered roots: staged core, ai/rulesync, ai/rulesync.local. Rules/skills/commands/subagents merge file-by-file; MCP merges per server; hooks and permissions are whole-file.",files:".build/project/core (staged)\nai/rulesync\nai/rulesync.local",cmd:"rulesync generate --input-roots <core> ai/rulesync ai/rulesync.local --targets claudecode,codexcli,antigravity-cli,copilot,copilotcli,cursor,agentsmd"}),
+        N("a7",270,170,"gen","7  generated files","all seven targets",{body:"Root instruction files, modular rules, skills, commands, subagents, MCP configs, hooks, permissions - for Claude Code, Codex, Gemini, Copilot (VS Code + CLI), Cursor, plus the cross-tool AGENTS.md.",files:"AGENTS.md CLAUDE.md .claude/ .codex/ .agents/ .cursor/ .github/ .vscode/ .mcp.json",cmd:""}),
+        N("a8",30,170,"src","8  you: fill project.md","stack · run/test/lint",{body:"The only writing you do: what the project is, the exact test and lint commands (the quality rules point at them), project conventions, do-not-touch list. Keep it under ~60 lines; core carries the rest.",files:"ai/rulesync/rules/project.md",cmd:"ai regen"}),
+        N("a9",30,300,"remote","9  commit","generated files included",{body:"Commit ai/, HANDOFF.md and every generated file. From now on the repo carries its own agent config: cloud agents and teammates need nothing installed.",files:"git status  ->  git add ai HANDOFF.md AGENTS.md CLAUDE.md .claude .codex .agents .cursor .github .vscode .mcp.json .gitignore",cmd:"git commit -m \"chore: attach ai workspace (python-web)\""}),
+        N("a10",270,300,"engine","later: regen","after edits or core updates",{body:"Edit ai/rulesync/ or pull a newer ~/ai, then regen and commit the diff. Projects never change without a visible commit. --refresh-profile re-copies library items; --check is the CI drift guard.",files:"",cmd:"ai regen\nai regen --check\nai regen --refresh-profile"}),
+      ],
+      edges: [
+        {id:"b1",from:"a1",to:"a2",label:""},{id:"b2",from:"a2",to:"a3",label:""},{id:"b3",from:"a3",to:"a4",label:""},
+        {id:"b4",from:"a4",to:"a5",label:""},{id:"b5",from:"a5",to:"a6",label:""},{id:"b6",from:"a6",to:"a7",label:"writes"},
+        {id:"b7",from:"a7",to:"a8",label:""},{id:"b8",from:"a8",to:"a9",label:"ai regen, then"},{id:"b9",from:"a9",to:"a10",label:"whenever"},
+        {id:"b10",from:"a10",to:"a6",label:"re-runs",points:[[370,300],[610,300],[610,234]]},
+      ],
+      steps: ["a1","a2","a3","a4","a5","a6","a7","a8","a9","a10"]
+    },
+    daily: {
+      title: "Daily loop",
+      w: 1000, h: 400,
+      caption: "One task, possibly across tools and days: resume, work under the rules, verify, commit, hand off.",
+      nodes: [
+        N("d1",30,40,"harness","open any harness","rules already loaded",{body:"User-scope files give it your identity, workflow and handoff rules; the project's root instruction file adds the project rule and profile rules. Skills, subagents, commands, MCP servers are available.",files:"~/.<tool>/*  +  AGENTS.md / CLAUDE.md",cmd:""}),
+        N("d2",270,40,"state","/resume","read · check head · verify",{body:"Reads HANDOFF.md, compares the recorded head to git log -1, runs the Verify commands if fast, reports State / Drift / Blockers / Proposed next step, and waits for your go-ahead.",files:"HANDOFF.md",cmd:"/resume"}),
+        N("d3",510,40,"harness","work","/plan · skills · MCP",{body:"Understand -> plan (planning skill for anything non-trivial) -> implement in small verified steps. Subagents for independent review; MCP for GitHub/DB/browser reach; the pre-tool guard blocks destructive shell commands.",files:"plans/<date>-<topic>.md",cmd:"/plan <goal>   /review"}),
+        N("d4",750,40,"engine","verify","project's standard checks",{body:"The quality rule: never claim success without running the check named in the project rule. For StonksAl: uv run pytest -q, uv run ruff check . && uv run mypy ., npm test, npm run lint && npm run typecheck.",files:"",cmd:"uv run pytest -q\nnpm test"}),
+        N("d5",750,180,"remote","commit","small, per verified step",{body:"Branch per task (feat/, fix/, chore/), one logical change per commit, deliberate staging, no secrets, never force-push shared branches.",files:"",cmd:"git add <paths>\ngit commit -m \"feat: ...\""}),
+        N("d6",510,180,"state","/handoff","evidence -> note -> commit",{body:"Gathers git status/log/diff and test results, rewrites every section of HANDOFF.md, commits as handoff: <one line>, pushes. A stop hook nags if you try to leave with a stale note.",files:"HANDOFF.md",cmd:"/handoff"}),
+        N("d7",270,180,"remote","switch","tool · machine · day · web",{body:"Close the tool. Open a different one, or a different machine after git pull, or the repo in a cloud agent. Nothing from the conversation is needed; the note is.",files:"",cmd:"git pull"}),
+        N("d8",30,180,"state","PROGRESS.md (StonksAl)","/update-progress at close",{body:"Project-level durable log in the spec-driven workflow. HANDOFF.md says what to do now; PROGRESS.md records what happened. Closing a module updates both.",files:"PROGRESS.md  DECISIONS.md  TASKS.md",cmd:"/update-progress Closes M33"}),
+      ],
+      edges: [
+        {id:"c1",from:"d1",to:"d2",label:""},{id:"c2",from:"d2",to:"d3",label:"go"},{id:"c3",from:"d3",to:"d4",label:"each step"},
+        {id:"c4",from:"d4",to:"d5",label:"green"},{id:"c5",from:"d5",to:"d6",label:"stopping?"},{id:"c6",from:"d6",to:"d7",label:"push"},
+        {id:"c7",from:"d7",to:"d1",label:"next session",points:[[370,244],[370,300],[130,300],[130,104]]},
+        {id:"c8",from:"d6",to:"d8",label:"module close",points:[[610,244],[610,320],[130,320],[130,244]]},
+        {id:"c9",from:"d5",to:"d3",label:"more work",points:[[850,180],[850,130],[610,130],[610,104]]},
+      ],
+      steps: ["d1","d2","d3","d4","d5","d6","d7","d8"]
+    },
+    machines: {
+      title: "Many machines",
+      w: 1000, h: 440,
+      caption: "Three transports: git for content and projects, ai sync for tool files, you for secrets. Sessions never travel.",
+      nodes: [
+        N("m1",400,40,"remote","GitHub","~/ai repo · project repos",{body:"Two kinds of repositories: the workspace itself (private) and each project. Both carry everything a machine or cloud agent needs.",files:"github.com/<you>/ai\ngithub.com/AmirAmber/stonksAL-Platform-",cmd:"git push / git pull"}),
+        N("m2",30,200,"harness","desktop (this one)","~/ai + local/ + ai sync",{body:"Built here. ~/ai cloned, local/secrets.env and machine.jsonc filled, ai sync run: 85 user-scope files across five harnesses. Reachable from elsewhere over Tailscale.",files:"C:\\Users\\Danny\\ai\n~/.claude ~/.codex ~/.gemini ~/.copilot ~/.cursor",cmd:"git -C ~/ai pull && ai sync"}),
+        N("m3",400,200,"harness","laptop / work PC","bootstrap · clone · sync",{body:"bootstrap/install.ps1 or .sh: fnm -> Node 22, rulesync, clone ~/ai, create local/, ai sync, list missing harness CLIs, verify. Its machine.jsonc may list fewer harnesses; content is identical, materialisation fits the box.",files:"~/ai/local/machine.jsonc  { harnesses: [\"claude\",\"cursor\"] }",cmd:"irm <raw>/bootstrap/install.ps1 | iex"}),
+        N("m4",770,200,"harness","cloud agent / phone","reads the project repo only",{body:"Claude web, Codex cloud, Copilot coding agent clone the project and read committed AGENTS.md / CLAUDE.md / skills / HANDOFF.md. No ~/ai needed. From a phone: Tailscale SSH into the desktop.",files:"committed generated files\nHANDOFF.md",cmd:"\"resume from HANDOFF.md\""}),
+        N("m5",400,340,"state","a project + HANDOFF.md","same on every machine",{body:"Project config and task state live inside the project repo, so they arrive with git clone / pull. The only thing set per machine is secrets.",files:"repo/ai/rulesync  repo/HANDOFF.md  generated files",cmd:"git pull && /resume"}),
+      ],
+      edges: [
+        {id:"f1",from:"m2",to:"m1",label:"push ~/ai edits",points:[[130,200],[130,72]]},
+        {id:"f2",from:"m1",to:"m3",label:"clone / pull ~/ai"},
+        {id:"f3",from:"m1",to:"m4",label:"clone project",points:[[870,72],[870,200]]},
+        {id:"f4",from:"m2",to:"m5",label:"project push/pull",points:[[130,264],[130,372]]},
+        {id:"f5",from:"m3",to:"m5",label:"git pull"},
+        {id:"f6",from:"m4",to:"m5",label:"reads committed files",points:[[870,264],[870,372]]},
+      ],
+      steps: ["m2","m1","m3","m4","m5"]
+    }
+  };
+
+  // ------------------------------------------------------------------ render
+  const svgNS = "http://www.w3.org/2000/svg";
+  const canvas = document.getElementById("canvas"), tabs = document.getElementById("tabs");
+  const panel = { kind: document.getElementById("p-kind"), title: document.getElementById("p-title"), body: document.getElementById("p-body"), files: document.getElementById("p-files"), cmd: document.getElementById("p-cmd") };
+  const caption = document.getElementById("caption"), stepno = document.getElementById("stepno");
+  let current = "overview", stepIdx = -1, timer = null;
+  const kindLabel = {src:"source of truth", engine:"engine", gen:"generated", harness:"harness", state:"task state", remote:"remote / machine-only"};
+
+  function el(name, attrs, parent){ const e = document.createElementNS(svgNS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function anchor(n, tx, ty){ // point on node border toward (tx,ty)
+    const cx = n.x + n.w/2, cy = n.y + n.h/2, dx = tx - cx, dy = ty - cy;
+    if (Math.abs(dx) * n.h > Math.abs(dy) * n.w) return [cx + Math.sign(dx) * n.w/2, cy + dy * (n.w/2) / Math.abs(dx || 1)];
+    return [cx + dx * (n.h/2) / Math.abs(dy || 1), cy + Math.sign(dy) * n.h/2];
+  }
+  function edgePath(f, e){
+    const a = f.nodes.find(n => n.id === e.from), b = f.nodes.find(n => n.id === e.to);
+    let pts;
+    if (e.points) { const first = e.points[0], last = e.points[e.points.length-1]; pts = [anchor(a, first[0], first[1]), ...e.points, anchor(b, last[0], last[1])]; }
+    else { const [ax, ay] = anchor(a, b.x + b.w/2, b.y + b.h/2); const [bx, by] = anchor(b, a.x + a.w/2, a.y + a.h/2); pts = [[ax, ay], [bx, by]]; }
+    // trim the last point a little so the arrowhead sits on the border
+    const n = pts.length, [px, py] = pts[n-2], [qx, qy] = pts[n-1], L = Math.hypot(qx-px, qy-py) || 1;
+    pts[n-1] = [qx - (qx-px)/L*4, qy - (qy-py)/L*4];
+    const mid = pts.length === 2 ? [(pts[0][0]+pts[1][0])/2, (pts[0][1]+pts[1][1])/2] : pts[Math.floor(pts.length/2)];
+    return { d: "M" + pts.map(p => p.join(",")).join(" L"), mid };
+  }
+  function render(id){
+    current = id; const f = flows[id]; canvas.innerHTML = "";
+    const svg = el("svg", { viewBox: `0 0 ${f.w} ${f.h}`, role: "img", "aria-label": f.caption });
+    const defs = el("defs", {}, svg);
+    const mk = el("marker", { id: "arw", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "8", markerHeight: "8", orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z" }, mk);
+    for (const e of f.edges) {
+      const g = el("g", { class: "edge", "data-id": e.id, "data-from": e.from, "data-to": e.to }, svg);
+      const { d, mid } = edgePath(f, e);
+      el("path", { d, "marker-end": "url(#arw)" }, g);
+      if (e.label) {
+        const tw = e.label.length * 6.4 + 10;
+        el("rect", { x: mid[0] - tw/2, y: mid[1] - 9, width: tw, height: 16, rx: 3 }, g);
+        const t = el("text", { x: mid[0], y: mid[1] + 3, "text-anchor": "middle" }, g); t.textContent = e.label;
+      }
+    }
+    for (const n of f.nodes) {
+      const g = el("g", { class: "node " + n.kind, "data-id": n.id, tabindex: "0", role: "button", "aria-label": n.label }, svg);
+      el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 5 }, g);
+      const t = el("text", { x: n.x + 12, y: n.y + 26 }, g); t.textContent = n.label;
+      const s = el("text", { x: n.x + 12, y: n.y + 46, class: "sub" }, g); s.textContent = n.sub;
+      const show = () => { stopPlay(); stepIdx = f.steps.indexOf(n.id); highlight(n.id); };
+      g.addEventListener("click", show);
+      g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); show(); } });
+    }
+    canvas.appendChild(svg);
+    caption.textContent = f.caption; stepIdx = -1; stepno.textContent = ""; clearHighlight();
+    for (const b of tabs.children) b.setAttribute("aria-selected", b.dataset.id === id ? "true" : "false");
+  }
+  function clearHighlight(){ canvas.querySelectorAll(".node,.edge").forEach(x => x.classList.remove("active","dim")); }
+  function highlight(nodeId){
+    const f = flows[current], n = f.nodes.find(x => x.id === nodeId);
+    canvas.querySelectorAll(".node").forEach(x => x.classList.toggle("active", x.dataset.id === nodeId));
+    canvas.querySelectorAll(".node").forEach(x => x.classList.toggle("dim", x.dataset.id !== nodeId && !f.edges.some(e => (e.from === nodeId && e.to === x.dataset.id) || (e.to === nodeId && e.from === x.dataset.id))));
+    canvas.querySelectorAll(".edge").forEach(x => { const on = x.dataset.from === nodeId || x.dataset.to === nodeId; x.classList.toggle("active", on); x.classList.toggle("dim", !on); });
+    panel.kind.textContent = kindLabel[n.kind]; panel.kind.className = "role " + n.kind;
+    panel.title.textContent = n.label; panel.body.textContent = n.body || "";
+    panel.files.textContent = n.files || ""; panel.files.hidden = !n.files;
+    panel.cmd.textContent = n.cmd || ""; panel.cmd.hidden = !n.cmd;
+    const i = f.steps.indexOf(nodeId); stepno.textContent = i >= 0 ? `step ${i+1} / ${f.steps.length}` : "";
+  }
+  function step(delta){ const f = flows[current]; stepIdx = Math.min(f.steps.length - 1, Math.max(0, stepIdx + delta)); highlight(f.steps[stepIdx]); }
+  function stopPlay(){ if (timer) { clearInterval(timer); timer = null; document.getElementById("play").textContent = "Play"; } }
+  document.getElementById("play").addEventListener("click", () => {
+    if (timer) return stopPlay();
+    const f = flows[current]; if (stepIdx >= f.steps.length - 1) stepIdx = -1;
+    document.getElementById("play").textContent = "Pause"; step(1);
+    timer = setInterval(() => { if (stepIdx >= f.steps.length - 1) return stopPlay(); step(1); }, 2200);
+  });
+  document.getElementById("prev").addEventListener("click", () => { stopPlay(); step(-1); });
+  document.getElementById("next").addEventListener("click", () => { stopPlay(); step(1); });
+  document.getElementById("reset").addEventListener("click", () => { stopPlay(); stepIdx = -1; clearHighlight(); stepno.textContent = ""; panel.kind.textContent = "start"; panel.kind.className = "role"; panel.title.textContent = "Pick a box"; panel.body.textContent = "Or press Play to step through the whole path."; panel.files.textContent = ""; panel.cmd.hidden = true; });
+  document.addEventListener("keydown", ev => { if (ev.target.closest && ev.target.closest("input,textarea")) return; if (ev.key === "ArrowRight") { stopPlay(); step(1); } if (ev.key === "ArrowLeft") { stopPlay(); step(-1); } });
+  for (const id in flows) { const b = document.createElement("button"); b.role = "tab"; b.dataset.id = id; b.textContent = flows[id].title; b.addEventListener("click", () => { stopPlay(); render(id); }); tabs.appendChild(b); }
+  render("overview");
+
+  // toc active state
+  const links = [...document.querySelectorAll("nav.toc a")], secs = links.map(a => document.querySelector(a.getAttribute("href")));
+  const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { links.forEach(l => l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id)); } }); }, { rootMargin: "-20% 0px -70% 0px" });
+  secs.forEach(s => s && io.observe(s));
+})();
+</script>
