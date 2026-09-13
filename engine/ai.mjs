@@ -408,7 +408,7 @@ function cmdValidate() {
   }
   // local/ must be gitignored
   const gi = existsSync(path.join(AI_HOME, ".gitignore")) ? readFileSync(path.join(AI_HOME, ".gitignore"), "utf8") : "";
-  if (!/^local\/?$/m.test(gi)) problems.push(".gitignore: must contain `local/`");
+  if (!/^local\/(\*)?$/m.test(gi)) problems.push(".gitignore: must contain `local/*` (with `!local/README.md`)");
 
   for (const w of warnings) log(c.yellow("warn "), w);
   for (const p of problems) log(c.red("fail "), p);
