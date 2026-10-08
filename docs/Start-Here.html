@@ -45,6 +45,20 @@ section{margin-bottom:52px;scroll-margin-top:20px}
 .t-start rect{fill:var(--accent-soft);stroke:var(--accent)}
 .t-state rect{fill:var(--state-soft);stroke:var(--state)}
 .t-flow rect{fill:var(--cmd-soft);stroke:var(--cmd)}
+.t-local rect{fill:var(--surface-2);stroke:var(--muted);stroke-dasharray:5 4}
+.t-adapter rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
+.t-out rect{fill:var(--cmd-soft);stroke:var(--cmd)}
+.t-harness rect{fill:var(--surface);stroke:var(--ink)}
+.t-mcp rect{fill:var(--state-soft);stroke:var(--state)}
+.frame{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 4}
+.ftitle{font-size:12px;font-family:var(--mono);fill:var(--muted)}
+.l-adapter::before{background:var(--accent-soft);border-color:var(--accent)}
+.l-out::before{background:var(--cmd-soft);border-color:var(--cmd)}
+.l-harness::before{background:var(--surface);border-color:var(--ink)}
+.l-mcp::before{background:var(--state-soft);border-color:var(--state)}
+.tnode:not([data-go]){cursor:default}
+.tnode:not([data-go]):hover rect{stroke-width:1.5}
+.t-adapter:hover rect{stroke-width:2.5}
 .tedge{fill:none;stroke:var(--muted);stroke-width:1.5}
 .tedge.back{stroke-dasharray:5 4;stroke:var(--state)}
 .tlabel{font-size:11.5px;font-family:var(--mono);fill:var(--muted)}
@@ -106,65 +120,194 @@ html{scroll-behavior:smooth}
   <h2>Where are you?</h2>
   <p>Click a box to jump to its steps.</p>
   <div class="treewrap">
-    <svg viewBox="0 0 1000 700" role="img" aria-label="Decision tree: your situation determines which of eight flows to follow">
+    <svg viewBox="0 0 1010 690" role="img" aria-label="Decision tree: your situation picks one of eight flows">
       <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
 
-      <!-- edges: start -> states -->
-      <path class="tedge" d="M175,345 C205,345 210,70 235,70" marker-end="url(#a)"/>
-      <path class="tedge" d="M175,345 C205,345 210,180 235,180" marker-end="url(#a)"/>
-      <path class="tedge" d="M175,345 C210,345 215,320 235,320" marker-end="url(#a)"/>
-      <path class="tedge" d="M175,345 C205,345 210,500 235,500" marker-end="url(#a)"/>
-      <path class="tedge" d="M175,345 C205,345 210,610 235,610" marker-end="url(#a)"/>
-      <!-- states -> flows -->
-      <path class="tedge" d="M455,70 C510,70 505,45 550,45" marker-end="url(#a)"/>
-      <path class="tedge" d="M455,180 C510,180 505,160 550,160" marker-end="url(#a)"/>
-      <path class="tedge" d="M455,320 C505,320 500,250 550,250" marker-end="url(#a)"/>
-      <path class="tedge" d="M455,320 C505,320 500,320 550,320" marker-end="url(#a)"/>
-      <path class="tedge" d="M455,320 C505,320 500,390 550,390" marker-end="url(#a)"/>
-      <path class="tedge" d="M455,320 C505,320 500,455 550,455" marker-end="url(#a)"/>
-      <path class="tedge" d="M455,500 C510,500 505,545 550,545" marker-end="url(#a)"/>
-      <path class="tedge" d="M455,610 C510,610 505,635 550,635" marker-end="url(#a)"/>
-      <!-- back edges: A and B land you in "set up" -->
-      <path class="tedge back" d="M550,58 C505,105 480,95 345,95 L345,292" marker-end="url(#a)"/>
-      <path class="tedge back" d="M550,173 C500,215 420,215 345,215 L345,292" marker-end="url(#a)"/>
-      <text class="tlabel" x="300" y="276">after A or B you are set up</text>
+      <!-- trunk from start -->
+      <path class="tedge" d="M175,350 L205,350"/>
+      <path class="tedge" d="M205,70 L205,615"/>
+      <path class="tedge" d="M205,70 L236,70" marker-end="url(#a)"/>
+      <path class="tedge" d="M205,180 L236,180" marker-end="url(#a)"/>
+      <path class="tedge" d="M205,320 L236,320" marker-end="url(#a)"/>
+      <path class="tedge" d="M205,505 L236,505" marker-end="url(#a)"/>
+      <path class="tedge" d="M205,615 L236,615" marker-end="url(#a)"/>
+      <text class="tlabel" x="212" y="42">if &#8230;</text>
+
+      <!-- state -> flow -->
+      <path class="tedge" d="M452,70 L556,70" marker-end="url(#a)"/>
+      <text class="tlabel" x="470" y="62">do</text>
+      <path class="tedge" d="M452,180 L556,180" marker-end="url(#a)"/>
+      <text class="tlabel" x="470" y="172">do</text>
+      <path class="tedge" d="M452,320 L510,320"/>
+      <path class="tedge" d="M510,250 L510,445"/>
+      <path class="tedge" d="M510,250 L556,250" marker-end="url(#a)"/>
+      <path class="tedge" d="M510,315 L556,315" marker-end="url(#a)"/>
+      <path class="tedge" d="M510,380 L556,380" marker-end="url(#a)"/>
+      <path class="tedge" d="M510,445 L556,445" marker-end="url(#a)"/>
+      <text class="tlabel" x="458" y="312">pick one</text>
+      <path class="tedge" d="M452,505 L556,505" marker-end="url(#a)"/>
+      <text class="tlabel" x="470" y="497">do</text>
+      <path class="tedge" d="M452,615 L556,615" marker-end="url(#a)"/>
+      <text class="tlabel" x="470" y="607">do</text>
+
+      <!-- back edges: A and B land you in the set-up state -->
+      <path class="tedge back" d="M700,94 L700,122 L478,122 L478,272 L400,272 L400,292" marker-end="url(#a)"/>
+      <path class="tedge back" d="M700,204 L700,122"/>
+      <text class="tlabel" x="486" y="114">then you are here</text>
 
       <!-- start -->
-      <g class="tnode t-start"><rect x="20" y="315" width="155" height="60" rx="7"/>
-        <text x="34" y="340">Start here</text><text class="s" x="34" y="360">what&#8217;s in front of you?</text></g>
+      <g class="tnode t-start"><rect x="20" y="322" width="155" height="56" rx="7"/>
+        <text x="34" y="345">Start here</text><text class="s" x="34" y="364">what is in front of you?</text></g>
 
       <!-- states -->
-      <g class="tnode t-state"><rect x="235" y="42" width="220" height="56" rx="7"/>
-        <text x="249" y="66">Nothing exists yet</text><text class="s" x="249" y="85">an idea, empty folder</text></g>
-      <g class="tnode t-state"><rect x="235" y="152" width="220" height="56" rx="7"/>
-        <text x="249" y="176">A repo, no ai/ folder</text><text class="s" x="249" y="195">workspace not attached</text></g>
-      <g class="tnode t-state"><rect x="235" y="292" width="220" height="56" rx="7"/>
-        <text x="249" y="316">A repo with ai/</text><text class="s" x="249" y="335">set up and ready</text></g>
-      <g class="tnode t-state"><rect x="235" y="472" width="220" height="56" rx="7"/>
-        <text x="249" y="496">A fresh computer</text><text class="s" x="249" y="515">nothing installed</text></g>
-      <g class="tnode t-state"><rect x="235" y="582" width="220" height="56" rx="7"/>
-        <text x="249" y="606">The workspace itself</text><text class="s" x="249" y="625">a rule or habit to change</text></g>
+      <g class="tnode t-state"><rect x="236" y="44" width="216" height="52" rx="7"/>
+        <text x="250" y="66">Nothing exists yet</text><text class="s" x="250" y="84">an idea, empty folder</text></g>
+      <g class="tnode t-state"><rect x="236" y="154" width="216" height="52" rx="7"/>
+        <text x="250" y="176">A repo, no ai/ folder</text><text class="s" x="250" y="194">workspace not attached</text></g>
+      <g class="tnode t-state"><rect x="236" y="294" width="216" height="52" rx="7"/>
+        <text x="250" y="316">A repo with ai/</text><text class="s" x="250" y="334">set up and ready</text></g>
+      <g class="tnode t-state"><rect x="236" y="479" width="216" height="52" rx="7"/>
+        <text x="250" y="501">A fresh computer</text><text class="s" x="250" y="519">nothing installed</text></g>
+      <g class="tnode t-state"><rect x="236" y="589" width="216" height="52" rx="7"/>
+        <text x="250" y="611">The workspace itself</text><text class="s" x="250" y="629">a habit to change</text></g>
 
       <!-- flows -->
-      <g class="tnode t-flow" data-go="A"><rect x="550" y="20" width="420" height="50" rx="7"/>
-        <text x="566" y="42">A &#183; Start a new project</text><text class="s" x="566" y="60">git init &#183; /shape &#183; /design &#183; ai init</text></g>
-      <g class="tnode t-flow" data-go="B"><rect x="550" y="135" width="420" height="50" rx="7"/>
-        <text x="566" y="157">B &#183; Attach the workspace to a repo</text><text class="s" x="566" y="175">ai init --profile &#183; fill project.md &#183; commit</text></g>
-      <g class="tnode t-flow" data-go="C"><rect x="550" y="225" width="420" height="50" rx="7"/>
-        <text x="566" y="247">C &#183; Build a feature</text><text class="s" x="566" y="265">/shape &#8594; /design &#8594; /plan &#8594; /build</text></g>
-      <g class="tnode t-flow" data-go="D"><rect x="550" y="295" width="420" height="50" rx="7"/>
-        <text x="566" y="317">D &#183; Make a small change</text><text class="s" x="566" y="335">just ask &#183; /review &#183; /handoff</text></g>
-      <g class="tnode t-flow" data-go="E"><rect x="550" y="365" width="420" height="50" rx="7"/>
-        <text x="566" y="387">E &#183; Continue where you left off</text><text class="s" x="566" y="405">git pull &#183; /resume</text></g>
-      <g class="tnode t-flow" data-go="F"><rect x="550" y="430" width="420" height="50" rx="7"/>
-        <text x="566" y="452">F &#183; Decide something hard</text><text class="s" x="566" y="470">/council &#8212; seats argue, you choose</text></g>
-      <g class="tnode t-flow" data-go="G"><rect x="550" y="520" width="420" height="50" rx="7"/>
-        <text x="566" y="542">G &#183; Set up a new computer</text><text class="s" x="566" y="560">clone &#183; bootstrap &#183; secrets &#183; ai verify</text></g>
-      <g class="tnode t-flow" data-go="H"><rect x="550" y="610" width="420" height="50" rx="7"/>
-        <text x="566" y="632">H &#183; Improve the workspace</text><text class="s" x="566" y="650">/remember &#183; edit core/ &#183; ai sync &#183; push</text></g>
+      <g class="tnode t-flow" data-go="A"><rect x="556" y="47" width="424" height="47" rx="7"/>
+        <text x="572" y="68">A &#183; Start a new project</text><text class="s" x="572" y="86">git init &#8594; /shape &#8594; /design &#8594; ai init</text></g>
+      <g class="tnode t-flow" data-go="B"><rect x="556" y="157" width="424" height="47" rx="7"/>
+        <text x="572" y="178">B &#183; Attach the workspace to a repo</text><text class="s" x="572" y="196">ai init --profile &#8594; project.md &#8594; commit</text></g>
+      <g class="tnode t-flow" data-go="C"><rect x="556" y="227" width="424" height="47" rx="7"/>
+        <text x="572" y="248">C &#183; Build a feature</text><text class="s" x="572" y="266">/shape &#8594; /design &#8594; /plan &#8594; /build</text></g>
+      <g class="tnode t-flow" data-go="D"><rect x="556" y="292" width="424" height="47" rx="7"/>
+        <text x="572" y="313">D &#183; Make a small change</text><text class="s" x="572" y="331">just ask &#8594; /review &#8594; /handoff</text></g>
+      <g class="tnode t-flow" data-go="E"><rect x="556" y="357" width="424" height="47" rx="7"/>
+        <text x="572" y="378">E &#183; Continue where you left off</text><text class="s" x="572" y="396">git pull &#8594; /resume</text></g>
+      <g class="tnode t-flow" data-go="F"><rect x="556" y="422" width="424" height="47" rx="7"/>
+        <text x="572" y="443">F &#183; Decide something hard</text><text class="s" x="572" y="461">/council &#8212; seats argue, you choose</text></g>
+      <g class="tnode t-flow" data-go="G"><rect x="556" y="482" width="424" height="47" rx="7"/>
+        <text x="572" y="503">G &#183; Set up a new computer</text><text class="s" x="572" y="521">clone &#8594; bootstrap &#8594; secrets &#8594; ai verify</text></g>
+      <g class="tnode t-flow" data-go="H"><rect x="556" y="592" width="424" height="47" rx="7"/>
+        <text x="572" y="613">H &#183; Improve the workspace</text><text class="s" x="572" y="631">/remember &#183; edit core/ &#8594; ai sync &#8594; push</text></g>
     </svg>
   </div>
   <div class="legend"><span class="l-start">start</span><span class="l-state">the state you&#8217;re in</span><span class="l-flow">what to do</span><span>dashed = where you end up afterwards</span></div>
+</section>
+
+<section id="anatomy">
+  <h2>The whole setup</h2>
+  <p>One folder you edit, one program that converts it, two places the output lands, five tools that read it.</p>
+  <div class="treewrap">
+    <svg viewBox="0 0 1200 600" role="img" aria-label="Anatomy: the ai workspace folders feed an adapter that writes per-tool config for user and project scope, which five harnesses read, with MCP servers supplying reach">
+      <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+      <rect class="frame" x="12" y="28" width="320" height="502" rx="9"/>
+      <text class="ftitle" x="22" y="20">~/ai &#8212; the one thing you edit (one private repo, every machine)</text>
+
+      <g class="tnode t-state"><rect x="26" y="42" width="292" height="92" rx="6"/>
+        <text x="38" y="64">core/ &#8212; always on</text>
+        <text class="s" x="38" y="85">rules 7 &#183; skills 7 &#183; subagents 8</text>
+        <text class="s" x="38" y="103">commands 10 &#183; hooks &#183; permissions</text>
+        <text class="s" x="38" y="121">mcp baseline &#183; overrides/</text></g>
+
+      <g class="tnode t-state"><rect x="26" y="146" width="292" height="90" rx="6"/>
+        <text x="38" y="168">library/ &#8212; opt-in</text>
+        <text class="s" x="38" y="189">rules: task &#183; stack &#183; infra (14)</text>
+        <text class="s" x="38" y="207">skills &#183; subagents 5 &#183; mcp 5</text>
+        <text class="s" x="38" y="225">unused until a profile picks it</text></g>
+
+      <g class="tnode t-state"><rect x="26" y="248" width="292" height="72" rx="6"/>
+        <text x="38" y="270">profiles/ &#8212; presets</text>
+        <text class="s" x="38" y="291">python-web &#183; react-app &#183; data-ml</text>
+        <text class="s" x="38" y="309">and 4 more</text></g>
+
+      <g class="tnode t-state"><rect x="26" y="332" width="292" height="54" rx="6"/>
+        <text x="38" y="354">templates/ &#8212; dropped into a repo</text>
+        <text class="s" x="38" y="375">project.md &#183; HANDOFF.md &#183; README</text></g>
+
+      <g class="tnode t-state"><rect x="26" y="398" width="292" height="54" rx="6"/>
+        <text x="38" y="420">engine/ &#183; bootstrap/ &#183; docs/</text>
+        <text class="s" x="38" y="441">adapter &#183; installer &#183; these pages</text></g>
+
+      <g class="tnode t-local"><rect x="26" y="464" width="292" height="54" rx="6"/>
+        <text x="38" y="486">local/ &#8212; this machine only</text>
+        <text class="s" x="38" y="507">secrets.env &#183; never pushed</text></g>
+
+      <path class="tedge" d="M318,88 L386,226" marker-end="url(#b)"/>
+      <path class="tedge" d="M318,191 L386,242" marker-end="url(#b)"/>
+      <path class="tedge" d="M318,284 L386,258" marker-end="url(#b)"/>
+      <path class="tedge" d="M318,359 L386,274" marker-end="url(#b)"/>
+      <path class="tedge back" d="M318,491 L386,294" marker-end="url(#b)"/>
+
+      <g class="tnode t-adapter"><rect x="390" y="204" width="180" height="112" rx="7"/>
+        <text x="402" y="228">the adapter</text>
+        <text class="s" x="402" y="249">engine/ai.mjs</text>
+        <text class="s" x="402" y="267">&#8594; rulesync</text>
+        <text class="s" x="402" y="288">sync &#183; init &#183; regen</text>
+        <text class="s" x="402" y="306">validate &#183; verify</text></g>
+      <text class="tlabel" x="390" y="336">one format in, nine out</text>
+
+      <path class="tedge" d="M570,234 L636,156" marker-end="url(#b)"/>
+      <text class="tlabel" x="578" y="200">sync</text>
+      <path class="tedge" d="M570,286 L636,352" marker-end="url(#b)"/>
+      <text class="tlabel" x="578" y="330">regen</text>
+
+      <g class="tnode t-out"><rect x="640" y="100" width="230" height="92" rx="6"/>
+        <text x="652" y="122">user scope &#8212; generated</text>
+        <text class="s" x="652" y="143">~/.claude ~/.codex ~/.gemini</text>
+        <text class="s" x="652" y="161">~/.copilot ~/.cursor</text>
+        <text class="s" x="652" y="181">any folder just works</text></g>
+
+      <g class="tnode t-out"><rect x="640" y="330" width="230" height="110" rx="6"/>
+        <text x="652" y="352">project scope &#8212; generated</text>
+        <text class="s" x="652" y="373">AGENTS.md CLAUDE.md</text>
+        <text class="s" x="652" y="391">.claude/ .codex/ .cursor/</text>
+        <text class="s" x="652" y="409">.github/ .agents/ .vscode/</text>
+        <text class="s" x="652" y="429">committed: zero install</text></g>
+
+      <path class="tedge" d="M870,146 L916,214" marker-end="url(#b)"/>
+      <text class="tlabel" x="874" y="186">reads</text>
+      <path class="tedge" d="M870,374 L916,300" marker-end="url(#b)"/>
+      <text class="tlabel" x="874" y="348">reads</text>
+
+      <g class="tnode t-harness"><rect x="920" y="196" width="180" height="124" rx="7"/>
+        <text x="932" y="218">five harnesses</text>
+        <text class="s" x="932" y="240">Claude Code</text>
+        <text class="s" x="932" y="257">Codex</text>
+        <text class="s" x="932" y="274">Gemini</text>
+        <text class="s" x="932" y="291">Copilot</text>
+        <text class="s" x="932" y="308">Cursor</text></g>
+
+      <path class="tedge" d="M1010,320 L1010,368" marker-end="url(#b)"/>
+      <g class="tnode t-flow"><rect x="920" y="372" width="180" height="92" rx="6"/>
+        <text x="932" y="394">in every session</text>
+        <text class="s" x="932" y="415">10 commands</text>
+        <text class="s" x="932" y="433">7 skills, on demand</text>
+        <text class="s" x="932" y="451">13 agents to call</text></g>
+
+      <path class="tedge" d="M474,318 L636,492" marker-end="url(#b)"/>
+      <text class="tlabel" x="408" y="400">writes each tool&#8217;s</text>
+      <text class="tlabel" x="408" y="416">server list</text>
+
+      <g class="tnode t-mcp"><rect x="640" y="474" width="460" height="86" rx="7"/>
+        <text x="652" y="496">MCP servers &#8212; what the agent can reach</text>
+        <text class="s" x="652" y="517">always on: github &#183; context7 (live library docs)</text>
+        <text class="s" x="652" y="535">per profile: postgres &#183; playwright &#183; chrome-devtools</text>
+        <text class="s" x="652" y="553">sentry &#183; filesystem &#8212; keep 3-5 active, no more</text></g>
+
+      <path class="tedge" d="M1100,510 L1150,510 L1150,250 L1104,250" marker-end="url(#b)"/>
+      <text class="tlabel" x="1112" y="340">tools</text>
+    </svg>
+  </div>
+  <div class="legend"><span class="l-state">you edit</span><span class="l-adapter">converts</span><span class="l-out">generated &#8212; never edit</span><span class="l-harness">reads it</span><span class="l-mcp">reach</span></div>
+
+  <div class="cols" style="margin-top:18px">
+    <div class="card"><h3>Read it in one line</h3>
+      <p class="note">You write rules, skills, agents and commands <b>once</b> in <code>~/ai</code>. The adapter converts them into whatever format each tool expects &#8212; into your home folder (so any directory works) and into each repo (so the repo works for anyone). The tools read those files; MCP servers give them reach beyond the code.</p></div>
+    <div class="card"><h3>Why two scopes</h3>
+      <p class="note"><b>User scope</b> is convenience: open any folder and your rules are already there. <b>Project scope</b> is portability: it is committed, so a teammate, a second machine, or a cloud agent gets the same behaviour with nothing installed.</p></div>
+    <div class="card"><h3>The one rule</h3>
+      <p class="note">Everything orange-framed is <b>output</b>. Edit the left column and run <code>ai regen</code> (project) or <code>ai sync</code> (machine). <code>ai regen --check</code> tells you if a generated file was hand-edited.</p></div>
+  </div>
 </section>
 
 <section id="flows">
