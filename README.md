@@ -10,11 +10,11 @@ The engine generates each tool's native files - globally (your home directory) a
 
 ```powershell
 # Windows
-irm https://raw.githubusercontent.com/JARGEES/ai/main/bootstrap/install.ps1 | iex
+irm https://raw.githubusercontent.com/JARGEES/ai_work_setup/main/bootstrap/install.ps1 | iex
 ```
 ```bash
 # macOS / Linux / WSL
-curl -fsSL https://raw.githubusercontent.com/JARGEES/ai/main/bootstrap/install.sh | AI_REPO=https://github.com/JARGEES/ai.git bash
+curl -fsSL https://raw.githubusercontent.com/JARGEES/ai_work_setup/main/bootstrap/install.sh | AI_REPO=https://github.com/JARGEES/ai_work_setup.git bash
 ```
 Then fill `local/secrets.env`, open a new shell, and `ai verify`.
 

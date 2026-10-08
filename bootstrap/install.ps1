@@ -1,12 +1,12 @@
 # New-machine bootstrap (Windows). Run from anywhere:
-#   irm https://raw.githubusercontent.com/JARGEES/ai/main/bootstrap/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/JARGEES/ai_work_setup/main/bootstrap/install.ps1 | iex
 # or, if the repo is already cloned:  ~/ai/bootstrap/install.ps1
 #
 # What it does: ensures git + Node 22 (via fnm) + rulesync, clones or updates ~/ai, creates local/
 # files, runs `ai sync`, prints which harness CLIs are missing and how to install them, then `ai verify`.
 # It never installs a harness CLI for you - each one has its own login flow you should see.
 param(
-  [string]$Repo = $env:AI_REPO,          # e.g. https://github.com/JARGEES/ai.git  (only needed for a fresh clone)
+  [string]$Repo = $env:AI_REPO,          # e.g. https://github.com/JARGEES/ai_work_setup.git  (only needed for a fresh clone)
   [string]$Dest = (Join-Path $HOME "ai")
 )
 $ErrorActionPreference = "Stop"
@@ -36,7 +36,7 @@ rulesync --version
 Step "workspace repo -> $Dest"
 if (Test-Path (Join-Path $Dest "engine\ai.mjs")) { git -C $Dest pull --ff-only }
 elseif ($Repo) { git clone $Repo $Dest }
-else { throw "No workspace at $Dest and no repo URL given. Re-run with -Repo https://github.com/JARGEES/ai.git (or set AI_REPO)." }
+else { throw "No workspace at $Dest and no repo URL given. Re-run with -Repo https://github.com/JARGEES/ai_work_setup.git (or set AI_REPO)." }
 
 Step "local/ (machine-only files)"
 $local = Join-Path $Dest "local"
