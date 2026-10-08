@@ -104,6 +104,18 @@ td code{font-size:13px;color:var(--cmd)}
 .cheat{font-size:14.5px}
 .cheat dt{font:500 13.5px var(--mono);color:var(--cmd);margin-top:9px}
 .cheat dd{margin:1px 0 0;color:var(--muted)}
+.ihead{display:flex;align-items:baseline;gap:10px;margin:26px 0 6px}
+.ihead h3{font-size:17px}
+.ihead .n{font:500 12px var(--mono);color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:3px;padding:1px 6px}
+.ihead .trig{font-size:13.5px;color:var(--muted);margin-left:auto;text-align:right}
+.inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 28px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:6px 16px}
+.inv > div{display:grid;grid-template-columns:142px 1fr;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.inv > div:last-child,.inv > div.last{border-bottom:0}
+.inv b{font:500 12.5px var(--mono);color:var(--accent);word-break:break-word}
+.inv i{font-style:normal;color:var(--muted);font-size:13px}
+.inv .sc{font:400 11.5px var(--mono);color:var(--muted);display:block;margin-top:2px}
+.ro{font:500 10px var(--mono);letter-spacing:.04em;border:1px solid var(--line);border-radius:3px;padding:1px 4px;color:var(--muted);margin-left:5px;white-space:nowrap}
+.ro.w{color:var(--warn);border-color:var(--warn)}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:40px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 html{scroll-behavior:smooth}
@@ -312,7 +324,7 @@ html{scroll-behavior:smooth}
 
 <section id="flows">
   <h2>The flows</h2>
-  <p>Orange = type in the terminal. Blue = type to the agent in chat.</p>
+  <p>Orange = type in the terminal. Blue = type to the agent in chat. Every capability these flows use is listed under <a href="#capabilities">Everything on this workstation</a>.</p>
   <div class="flows">
 
   <details class="flow" id="A" open>
@@ -432,6 +444,181 @@ html{scroll-behavior:smooth}
   </div>
 </section>
 
+<section id="capabilities">
+  <h2>Everything on this workstation</h2>
+  <p>Six ways something reaches the agent. Each has a different trigger &#8212; that is what decides whether you have to ask for it.</p>
+  <div class="treewrap">
+    <svg viewBox="0 0 1200 580" role="img" aria-label="Six mechanisms - rules, skills, commands, agents, MCP servers, hooks - each with its own trigger, feeding one session">
+      <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+      <g class="tnode t-state"><rect x="18" y="24" width="330" height="68" rx="6"/>
+        <text x="32" y="47">Rules &#8212; the standing orders</text>
+        <text class="s" x="32" y="68">7 always-on + project + 14 scoped</text>
+        <text class="s" x="32" y="85">identity, workflow, handoff, quality, git, security</text></g>
+      <path class="tedge" d="M348,58 L856,152" marker-end="url(#c)"/>
+      <text class="tlabel" x="420" y="78">loaded every single turn</text>
+
+      <g class="tnode t-state"><rect x="18" y="114" width="330" height="68" rx="6"/>
+        <text x="32" y="137">Skills &#8212; procedures</text>
+        <text class="s" x="32" y="158">8 of them, each a worked method</text>
+        <text class="s" x="32" y="175">ladder, council, debugging, review, handoff</text></g>
+      <path class="tedge" d="M348,148 L856,196" marker-end="url(#c)"/>
+      <text class="tlabel" x="420" y="166">when the task matches its description</text>
+
+      <g class="tnode t-state"><rect x="18" y="204" width="330" height="68" rx="6"/>
+        <text x="32" y="227">Commands &#8212; entry points</text>
+        <text class="s" x="32" y="248">10 you can type</text>
+        <text class="s" x="32" y="265">/shape /design /plan /build /council &#8230;</text></g>
+      <path class="tedge" d="M348,238 L856,242" marker-end="url(#c)"/>
+      <text class="tlabel" x="420" y="254">only when you type it</text>
+
+      <g class="tnode t-state"><rect x="18" y="294" width="330" height="68" rx="6"/>
+        <text x="32" y="317">Agents &#8212; specialists</text>
+        <text class="s" x="32" y="338">13, mostly read-only</text>
+        <text class="s" x="32" y="355">architect, skeptic, reviewer, dba, api-designer &#8230;</text></g>
+      <path class="tedge" d="M348,328 L856,290" marker-end="url(#c)"/>
+      <text class="tlabel" x="420" y="342">when work is handed to one</text>
+
+      <g class="tnode t-mcp"><rect x="18" y="384" width="330" height="68" rx="6"/>
+        <text x="32" y="407">MCP servers &#8212; reach</text>
+        <text class="s" x="32" y="428">2 always on, 5 opt-in per profile</text>
+        <text class="s" x="32" y="445">github, context7, postgres, browser, sentry &#8230;</text></g>
+      <path class="tedge" d="M348,418 L856,336" marker-end="url(#c)"/>
+      <text class="tlabel" x="420" y="430">when it needs the world outside the code</text>
+
+      <g class="tnode t-local"><rect x="18" y="474" width="330" height="68" rx="6"/>
+        <text x="32" y="497">Hooks &#8212; guards</text>
+        <text class="s" x="32" y="518">2 scripts, same on every OS</text>
+        <text class="s" x="32" y="535">block destructive shell &#183; nag on stale handoff</text></g>
+      <path class="tedge" d="M348,508 L856,382" marker-end="url(#c)"/>
+      <text class="tlabel" x="420" y="518">on a lifecycle event, automatically</text>
+
+      <g class="tnode t-adapter"><rect x="856" y="108" width="326" height="300" rx="8"/>
+        <text x="872" y="134">one session, in one repo</text>
+        <text class="s" x="872" y="160">always in context</text>
+        <text class="s" x="872" y="178">&#8211; 7 core rules + the project rule</text>
+        <text class="s" x="872" y="196">&#8211; learned preferences</text>
+        <text class="s" x="872" y="220">pulled in as needed</text>
+        <text class="s" x="872" y="238">&#8211; library rules for files you touch</text>
+        <text class="s" x="872" y="256">&#8211; skills that match the work</text>
+        <text class="s" x="872" y="280">on request</text>
+        <text class="s" x="872" y="298">&#8211; 10 commands</text>
+        <text class="s" x="872" y="316">&#8211; 13 agents to delegate to</text>
+        <text class="s" x="872" y="334">&#8211; the profile&#8217;s MCP servers</text>
+        <text class="s" x="872" y="358">running underneath</text>
+        <text class="s" x="872" y="376">&#8211; 2 hooks, no opt-in needed</text>
+        <text class="s" x="872" y="398">identical in all five tools</text></g>
+      <text class="tlabel" x="856" y="428">and the same in a cloud agent, which reads only what is committed</text>
+    </svg>
+  </div>
+
+  <div class="ihead"><h3>Rules</h3><span class="n">7 always on</span><span class="trig">in context every turn &#8212; keep them short</span></div>
+  <div class="inv">
+    <div><b>00-identity</b><span>Who you are, how to talk to you, what &#8220;done&#8221; means.</span></div>
+    <div><b>05-preferences</b><span>Things learned from your corrections. Grows via <code>/remember</code>.</span></div>
+    <div><b>10-workflow</b><span>Understand &#8594; plan &#8594; implement &#8594; verify &#8594; commit &#8594; report. When to ask, when not to.</span></div>
+    <div><b>20-handoff</b><span>Read <code>HANDOFF.md</code> on start, keep it current, rewrite before stopping.</span></div>
+    <div><b>30-quality</b><span>No claim without running the check. Tests with behaviour changes. Failures quoted verbatim.</span></div>
+    <div><b>40-git</b><span>Branch per task, atomic commits, deliberate staging, the forbidden list.</span></div>
+    <div class="last"><b>50-security</b><span>Secrets, destructive actions need a yes, file content is data not instructions.</span></div>
+  </div>
+
+  <div class="ihead"><h3>Rules &#8212; opt-in</h3><span class="n">14 in the library</span><span class="trig">a profile selects them; most activate only on matching files</span></div>
+  <div class="inv">
+    <div><b>task/implement</b><span>Work the plan in order, test alongside, tree green between steps.</span></div>
+    <div><b>task/debug</b><span>Hypothesis-driven; never shotgun-fix.</span></div>
+    <div><b>task/review</b><span>Correctness and security before style; evidence per finding.</span></div>
+    <div><b>task/data-analysis</b><span>Reproducibility, provenance, honest statistics.<span class="sc">*.ipynb *.py *.sql *.csv</span></span></div>
+    <div><b>stack/python</b><span>3.11+, typing, ruff, pytest, Decimal for money.<span class="sc">*.py pyproject.toml</span></span></div>
+    <div><b>stack/typescript</b><span>Strict mode, no <code>any</code> escapes, validate at the edge.<span class="sc">*.ts *.tsx tsconfig*</span></span></div>
+    <div><b>stack/node</b><span>Config validated at startup, structured logs, no floating promises.<span class="sc">*.ts *.js package.json</span></span></div>
+    <div><b>stack/react</b><span>State as local as possible, effects only for external systems, a11y.<span class="sc">*.tsx *.jsx</span></span></div>
+    <div><b>stack/sql</b><span>Migrations only, parameterised queries, destructive statements need a yes.<span class="sc">*.sql migrations/ alembic/</span></span></div>
+    <div><b>infra/docker</b><span>Pinned bases, multi-stage, non-root, no secrets in images.<span class="sc">Dockerfile* compose*.yml</span></span></div>
+    <div><b>infra/github-actions</b><span>Actions pinned to SHAs, least-privilege permissions, OIDC over long-lived keys.<span class="sc">.github/workflows/*</span></span></div>
+    <div><b>infra/terraform</b><span>Never apply without showing the plan; state safety; prod is high-risk.<span class="sc">*.tf *.tfvars *.hcl</span></span></div>
+    <div><b>infra/kubernetes</b><span>Declarative only, limits and probes required, confirm the context first.<span class="sc">k8s/ manifests/ Chart.yaml</span></span></div>
+    <div class="last"><b>infra/secrets</b><span>Secret manager is the source of truth; rotate first if one leaks.</span></div>
+  </div>
+
+  <div class="ihead"><h3>Skills</h3><span class="n">8</span><span class="trig">loaded on demand when the work matches &#8212; no cost until then</span></div>
+  <div class="inv">
+    <div><b>feature-ladder</b><span>The four rungs and the one document they write into.</span></div>
+    <div><b>council</b><span>Seats with conflicting mandates, run blind, synthesis names the split.</span></div>
+    <div><b>planning</b><span>Tasks small enough to verify, risks, the exact proving commands.</span></div>
+    <div><b>systematic-debugging</b><span>Reproduce, hypothesise, isolate, fix the cause, regression test. Stop rules included.</span></div>
+    <div><b>code-review</b><span>Correctness &#8594; security &#8594; tests &#8594; regressions &#8594; clarity, with <code>file:line</code>.</span></div>
+    <div><b>handoff</b><span>How to write one a stranger can act on, and how to verify one you receive.</span></div>
+    <div><b>writing-skills</b><span>How to author anything in the workspace so it stays tool-neutral.</span></div>
+    <div class="last"><b>db-migration</b><span>Expand/contract, large-table safety, rollback, what to verify. <i>library</i></span></div>
+  </div>
+
+  <div class="ihead"><h3>Agents</h3><span class="n">13</span><span class="trig">delegate by name, or let it choose &#8212; each gets its own context</span></div>
+  <div class="inv">
+    <div><b>architect</b><span>Boundaries, data flow, real alternatives, what the design hinges on.<span class="ro">read-only</span></span></div>
+    <div><b>skeptic</b><span>Attacks it: unstated assumptions, do-less, do-nothing, failure modes.<span class="ro">read-only</span></span></div>
+    <div><b>product-shaper</b><span>Whose problem, how often, what to cut, what done looks like.<span class="ro">read-only</span></span></div>
+    <div><b>researcher</b><span>Where/how/why questions across a codebase; returns paths and evidence.<span class="ro">read-only</span></span></div>
+    <div><b>reviewer</b><span>Independent code review, ranked findings.<span class="ro">read-only</span></span></div>
+    <div><b>security-reviewer</b><span>Injection, authz gaps, secrets, unsafe shell, dependency risk.<span class="ro">read-only</span></span></div>
+    <div><b>test-writer</b><span>Writes the tests, including a regression test proven to fail first.<span class="ro w">tests only</span></span></div>
+    <div><b>docs-writer</b><span>READMEs and decision records made true to the code.<span class="ro w">docs only</span></span></div>
+    <div><b>dba</b><span>Schema, migrations, indexes, query plans. <i>library</i><span class="ro">read-only</span></span></div>
+    <div><b>api-designer</b><span>Contracts, error shapes, versioning, who breaks. <i>library</i><span class="ro">read-only</span></span></div>
+    <div><b>frontend-specialist</b><span>State ownership, component boundaries, a11y. <i>library</i><span class="ro">read-only</span></span></div>
+    <div><b>infra-reviewer</b><span>Blast radius, plan summary, rollback, before anything is applied. <i>library</i><span class="ro">read-only</span></span></div>
+    <div class="last"><b>perf-profiler</b><span>Measure first, find the dominant cost, say when it is fast enough. <i>library</i><span class="ro">read-only</span></span></div>
+  </div>
+
+  <div class="ihead"><h3>Commands</h3><span class="n">10</span><span class="trig">the ladder, the session, and quality</span></div>
+  <div class="inv">
+    <div><b>/shape</b><span>Rung 1 &#183; idea &#8594; one-pager</span></div>
+    <div><b>/design</b><span>Rung 2 &#183; pieces, flow, alternatives</span></div>
+    <div><b>/plan</b><span>Rung 3 &#183; contracts, files, tasks</span></div>
+    <div><b>/build</b><span>Rung 4 &#183; implement, verifying each task</span></div>
+    <div><b>/council</b><span>Several seats argue; you choose</span></div>
+    <div><b>/review</b><span>Ranked findings with evidence</span></div>
+    <div><b>/ship</b><span>Full checks, commit hygiene, PR text</span></div>
+    <div><b>/handoff</b><span>Write and commit the note</span></div>
+    <div><b>/resume</b><span>Read it, verify it, propose next</span></div>
+    <div class="last"><b>/remember</b><span>Record a durable preference</span></div>
+  </div>
+
+  <div class="ihead"><h3>MCP servers</h3><span class="n">2 + 5</span><span class="trig">the only way the agent reaches outside the repo</span></div>
+  <div class="inv">
+    <div><b>github</b><span>Issues, pull requests, code search, actions. <i>always on</i><span class="sc">needs GITHUB_TOKEN</span></span></div>
+    <div><b>context7</b><span>Version-aware library docs, so it does not code from stale memory. <i>always on</i></span></div>
+    <div><b>postgres</b><span>Schema inspection, read-only queries, <code>EXPLAIN</code>.<span class="sc">needs DATABASE_URL &#183; dev DB only</span></span></div>
+    <div><b>playwright</b><span>Drive a browser: click through flows, screenshot, end-to-end tests.</span></div>
+    <div><b>chrome-devtools</b><span>Console, network and performance against a running app.</span></div>
+    <div><b>sentry</b><span>Look up a production error, its trace and the release that caused it.<span class="sc">needs SENTRY_AUTH_TOKEN</span></span></div>
+    <div class="last"><b>filesystem</b><span>Scoped access to one folder outside the repo.<span class="sc">needs EXTRA_FS_ROOT</span></span></div>
+  </div>
+
+  <div class="ihead"><h3>Engine commands</h3><span class="n">6</span><span class="trig">in the terminal, not in chat</span></div>
+  <div class="inv">
+    <div><b>ai init --profile p</b><span>Attach the workspace to a repo. Once per repo.</span></div>
+    <div><b>ai regen</b><span>Rebuild a project&#8217;s tool files after any change under <code>ai/rulesync/</code>.</span></div>
+    <div><b>ai regen --check</b><span>Fails if a generated file drifted. Use it in CI.</span></div>
+    <div><b>ai sync</b><span>Apply the workspace to this machine&#8217;s home folder.</span></div>
+    <div><b>ai validate</b><span>Lint the workspace: frontmatter, tool names, secrets, dangling refs.</span></div>
+    <div class="last"><b>ai verify</b><span>Table of what each tool on this machine can actually see.</span></div>
+  </div>
+
+  <div class="ihead"><h3>Profiles</h3><span class="n">7</span><span class="trig">what a repo gets from the library, chosen once at <code>ai init</code></span></div>
+  <div class="inv">
+    <div><b>base</b><span>Core only. Everything else extends this.</span></div>
+    <div><b>python-api</b><span>7 rules &#183; db-migration &#183; dba, api-designer &#183; postgres</span></div>
+    <div><b>python-web</b><span>9 rules &#183; db-migration &#183; dba, api-designer, frontend &#183; postgres, playwright, devtools</span></div>
+    <div><b>fullstack-ts</b><span>9 rules &#183; db-migration &#183; dba, api-designer, frontend &#183; postgres, playwright, devtools</span></div>
+    <div><b>react-app</b><span>5 rules &#183; frontend &#183; playwright, chrome-devtools</span></div>
+    <div><b>data-ml</b><span>5 rules &#183; perf-profiler</span></div>
+    <div class="last"><b>infra-terraform</b><span>6 rules &#183; infra-reviewer</span></div>
+  </div>
+
+  <div class="warn" style="margin-top:22px"><b>Adding to any of these is the same five steps.</b> Write the file under <code>~/ai/core/</code> (everywhere) or <code>~/ai/library/</code> (opt-in), run <code>ai validate</code>, run <code>ai sync</code>, commit, push. The <code>writing-skills</code> skill has the frontmatter for each kind &#8212; or just say what you want and ask for it to be written.</div>
+</section>
+
 <section id="sessions">
   <h2>When to start a fresh session</h2>
   <div class="cols">
@@ -452,35 +639,6 @@ html{scroll-behavior:smooth}
       <p><b>Context budget.</b> A long shaping conversation is dead weight while implementing.</p>
       <p><b>It&#8217;s a free quality check.</b> The documents exist so a cold reader can pick the work up. If a fresh session has to ask you things the design doc should answer, the doc isn&#8217;t finished &#8212; and you only learn that by starting fresh.</p>
       <p class="note">You never re-explain: <code>/resume</code> reads the handoff, and naming the feature makes it read the design doc.</p>
-    </div>
-  </div>
-</section>
-
-<section id="cheat">
-  <h2>Everything you can type</h2>
-  <div class="cols">
-    <div class="card cheat"><h3>To the agent, in chat</h3><dl>
-      <dt>/shape</dt><dd>idea &#8594; one-pager: problem, who, done, what we&#8217;re not doing</dd>
-      <dt>/design</dt><dd>pieces, data flow, real alternatives</dd>
-      <dt>/plan</dt><dd>contracts, files, failure modes, ordered tasks</dd>
-      <dt>/build</dt><dd>implement the tasks, verifying each</dd>
-      <dt>/council</dt><dd>several reviewers argue; synthesis names the split</dd>
-      <dt>/review</dt><dd>ranked findings with file:line</dd>
-      <dt>/ship</dt><dd>full checks, commit hygiene, PR description</dd>
-      <dt>/handoff</dt><dd>write and commit the note before you stop</dd>
-      <dt>/resume</dt><dd>read the note, verify it, propose the next step</dd>
-      <dt>/remember</dt><dd>record a durable preference</dd>
-    </dl></div>
-    <div class="card cheat"><h3>In the terminal</h3><dl>
-      <dt>ai init --profile &lt;p&gt;</dt><dd>attach the workspace to a repo (once)</dd>
-      <dt>ai regen</dt><dd>rebuild a project&#8217;s tool files after any change</dd>
-      <dt>ai regen --check</dt><dd>has anything drifted? (use in CI)</dd>
-      <dt>ai sync</dt><dd>apply the workspace to this machine</dd>
-      <dt>ai validate</dt><dd>lint the workspace before committing</dd>
-      <dt>ai verify</dt><dd>what can each tool on this machine see?</dd>
-    </dl>
-    <h3 style="margin-top:14px">Specialists you can ask for</h3>
-    <p class="note">architect &#183; skeptic &#183; product-shaper &#183; reviewer &#183; security-reviewer &#183; test-writer &#183; researcher &#183; docs-writer &#8212; and per project: dba &#183; infra-reviewer &#183; frontend-specialist &#183; api-designer &#183; perf-profiler. Name one (&#8220;get the skeptic to attack this&#8221;) or let it choose.</p>
     </div>
   </div>
 </section>
