@@ -4,7 +4,7 @@
   "description": "Python backend (FastAPI/Django, SQL, migrations) + TypeScript/React frontend in one repo, containerised, CI on GitHub Actions.",
   "rules": ["task/implement", "task/debug", "task/review", "stack/python", "stack/sql", "stack/typescript", "stack/react", "infra/docker", "infra/github-actions"],
   "skills": ["db-migration"],
-  "subagents": ["dba"],
+  "subagents": ["dba", "api-designer", "frontend-specialist"],
   "commands": [],
-  "mcp": ["postgres", "playwright"]
+  "mcp": ["postgres", "playwright", "chrome-devtools"]
 }

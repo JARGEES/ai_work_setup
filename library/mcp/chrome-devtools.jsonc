@@ -1,0 +1,13 @@
+{
+  // Browser debugging for the agent: console messages, network requests, performance traces,
+  // DOM inspection against a running app. Complements playwright (which drives the browser).
+  // No credentials needed; it drives a dedicated browser profile, not your signed-in one.
+  "mcpServers": {
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest", "--isolated"],
+      "env": {}
+    }
+  }
+}

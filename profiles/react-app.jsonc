@@ -4,7 +4,7 @@
   "description": "TypeScript + React frontend (Vite/Next), tested with Vitest/Playwright.",
   "rules": ["task/implement", "task/debug", "task/review", "stack/typescript", "stack/react"],
   "skills": [],
-  "subagents": [],
+  "subagents": ["frontend-specialist"],
   "commands": [],
-  "mcp": ["playwright"]
+  "mcp": ["playwright", "chrome-devtools"]
 }

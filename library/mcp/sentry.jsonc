@@ -1,0 +1,12 @@
+{
+  // Production error monitoring: look up an issue, read its stack trace and breadcrumbs,
+  // see which release introduced it. Read-only usage is the point - the agent investigates,
+  // you decide. Requires SENTRY_AUTH_TOKEN (read scope is enough) and your org/host.
+  "mcpServers": {
+    "sentry": {
+      "type": "http",
+      "url": "https://mcp.sentry.dev/mcp",
+      "env": { "SENTRY_AUTH_TOKEN": "${SENTRY_AUTH_TOKEN}" }
+    }
+  }
+}

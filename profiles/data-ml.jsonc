@@ -4,7 +4,7 @@
   "description": "Python data / ML work: notebooks, pipelines, experiments.",
   "rules": ["task/implement", "task/debug", "task/data-analysis", "stack/python", "stack/sql"],
   "skills": [],
-  "subagents": [],
+  "subagents": ["perf-profiler"],
   "commands": [],
   "mcp": []
 }

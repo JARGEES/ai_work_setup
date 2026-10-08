@@ -4,7 +4,7 @@
   "description": "Python backend service (FastAPI/Django/Flask) with a SQL database, containerised, CI on GitHub Actions.",
   "rules": ["task/implement", "task/debug", "task/review", "stack/python", "stack/sql", "infra/docker", "infra/github-actions"],
   "skills": ["db-migration"],
-  "subagents": ["dba"],
+  "subagents": ["dba", "api-designer"],
   "commands": [],
   "mcp": ["postgres"]
 }

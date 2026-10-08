@@ -1,0 +1,14 @@
+{
+  // Scoped filesystem access outside the project directory - a shared notes folder, a data
+  // drop, a sibling repository. Only for paths you name here; the harness already reads the
+  // project itself, so do not add the project root (it would duplicate tools for no gain).
+  // Replace the placeholder path before enabling.
+  "mcpServers": {
+    "filesystem": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "${EXTRA_FS_ROOT}"],
+      "env": {}
+    }
+  }
+}
