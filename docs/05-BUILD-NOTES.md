@@ -18,7 +18,7 @@
 ## Open items
 - [ ] Install and log in to Codex, Gemini/Antigravity, Copilot CLIs; run `ai verify`; confirm each actually loads the generated files.
 - [ ] First real handoff: Claude Code -> Cursor on a real repo.
-- [ ] Push this repo to a private GitHub repository; replace `<you>` in README and bootstrap URLs.
+- [x] Pushed to https://github.com/JARGEES/ai (private); bootstrap and README URLs point at it.
 - [ ] Mine `C:\ai_workspace` libraries into `library/` (superpowers skills, ECC infra agents, claude-skills) - see `_review/`.
 - [ ] Decide on ai-memory / concord-mcp (optional handoff upgrades).
 - [ ] `core/overrides/` is empty; add only when a real tool-specific need appears.

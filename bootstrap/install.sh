@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # New-machine bootstrap (macOS / Linux / WSL). Run from anywhere:
-#   curl -fsSL https://raw.githubusercontent.com/<you>/ai/main/bootstrap/install.sh | AI_REPO=https://github.com/<you>/ai.git bash
+#   curl -fsSL https://raw.githubusercontent.com/JARGEES/ai/main/bootstrap/install.sh | AI_REPO=https://github.com/JARGEES/ai.git bash
 # or, if the repo is already cloned:  ~/ai/bootstrap/install.sh
 #
 # Ensures git + Node 22 (fnm) + rulesync, clones/updates ~/ai, creates local/ files, runs `ai sync`,
@@ -32,7 +32,7 @@ rulesync --version
 step "workspace repo -> $DEST"
 if [ -f "$DEST/engine/ai.mjs" ]; then git -C "$DEST" pull --ff-only
 elif [ -n "$REPO" ]; then git clone "$REPO" "$DEST"
-else echo "No workspace at $DEST and AI_REPO not set. Re-run with AI_REPO=https://github.com/<you>/ai.git"; exit 1; fi
+else echo "No workspace at $DEST and AI_REPO not set. Re-run with AI_REPO=https://github.com/JARGEES/ai.git"; exit 1; fi
 chmod +x "$DEST/ai.sh" "$DEST/bootstrap/install.sh" 2>/dev/null || true
 
 step "local/ (machine-only files)"
