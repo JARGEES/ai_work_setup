@@ -208,13 +208,14 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 <pre><code>~/ai/
 ├── ai.ps1  ai.sh         wrappers (ensure Node 22, run engine)
 ├── core/                 <span class="role src">always-on</span>
-│   ├── rules/            00-identity 10-workflow 20-handoff
-│   │                     30-quality 40-git 50-security
-│   ├── skills/           handoff planning systematic-debugging
-│   │                     code-review writing-skills
-│   ├── subagents/        reviewer security-reviewer
-│   │                     test-writer researcher
-│   ├── commands/         handoff resume plan review ship
+│   ├── rules/            00-identity 05-preferences 10-workflow
+│   │                     20-handoff 30-quality 40-git 50-security
+│   ├── skills/           feature-ladder council handoff planning
+│   │                     systematic-debugging code-review writing-skills
+│   ├── subagents/        architect skeptic product-shaper docs-writer
+│   │                     reviewer security-reviewer test-writer researcher
+│   ├── commands/         shape design plan build council remember
+│   │                     handoff resume review ship
 │   ├── hooks.jsonc + hooks/   pre-tool-guard.mjs
 │   │                          handoff-check.mjs
 │   ├── mcp.jsonc         github, context7
@@ -226,8 +227,10 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 │   ├── rules/infra/      docker github-actions terraform
 │   │                     kubernetes secrets
 │   ├── skills/           db-migration
-│   ├── subagents/        dba infra-reviewer
-│   └── mcp/              postgres playwright
+│   ├── subagents/        dba infra-reviewer frontend-specialist
+│   │                     api-designer perf-profiler
+│   └── mcp/              postgres playwright chrome-devtools
+│                         sentry filesystem
 ├── profiles/             base python-api python-web react-app
 │                         fullstack-ts data-ml infra-terraform
 ├── templates/project/    ai/README ai/rulesync/rules/project.md
@@ -336,7 +339,12 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
       <dl class="kv">
         <dt>/handoff</dt><dd>Gather git/test evidence, rewrite <code>HANDOFF.md</code>, commit <code>handoff: ...</code>, push.</dd>
         <dt>/resume</dt><dd>Read <code>HANDOFF.md</code>, check head, run its Verify commands, propose the next step.</dd>
-        <dt>/plan</dt><dd>Planning skill -> <code>plans/&lt;date&gt;-&lt;topic&gt;.md</code>, no code.</dd>
+        <dt>/shape</dt><dd>Rung 1: idea -> one-pager (problem, who, done, not doing).</dd>
+        <dt>/design</dt><dd>Rung 2: pieces, data flow, load-bearing boundary, real alternatives.</dd>
+        <dt>/plan</dt><dd>Rung 3: exact contracts, files, failure modes, ordered verifiable tasks.</dd>
+        <dt>/build</dt><dd>Rung 4: implement the tasks one at a time, verifying each.</dd>
+        <dt>/council</dt><dd>3-5 seats with conflicting mandates argue in parallel; synthesis names the split.</dd>
+        <dt>/remember</dt><dd>Record a durable preference into the workspace rules.</dd>
         <dt>/review</dt><dd>Code-review skill: ranked findings with <code>file:line</code>.</dd>
         <dt>/ship</dt><dd>Full checks, commit hygiene, PR description draft.</dd>
       </dl>
@@ -418,7 +426,7 @@ updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;
   </ul>
 </section>
 
-<footer>Generated from the workspace state on 2026-09-13. Sources: <code>~/ai/docs/*</code>, <code>~/ai/engine/ai.mjs</code>, the generator's output in <code>stonksAL-Platform-</code>.</footer>
+<footer>New here? Read <b>Start-Here.html</b> in this folder first - it is the decision tree and the step-by-step flows. This page is the reference behind it.<br>Generated from the workspace state on 2026-09-13, commands and tree refreshed 2026-10-08. Sources: <code>~/ai/docs/*</code>, <code>~/ai/engine/ai.mjs</code>, the generator's output in <code>stonksAL-Platform-</code>.</footer>
 </main>
 </div>
 

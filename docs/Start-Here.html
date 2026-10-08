@@ -1,0 +1,377 @@
+<title>Start Here</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{
+  --bg:#F6F7FB; --surface:#FFFFFF; --surface-2:#ECEFF6; --ink:#15192B; --muted:#5A6378; --line:#D5DAE5;
+  --accent:#2D4BA0; --accent-soft:#E3E9F8; --cmd:#8A5200; --cmd-soft:#FBEEDB; --warn:#A33B52; --warn-soft:#FBE7EC;
+  --state:#4A3B8C; --state-soft:#E9E5F6;
+  --disp:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E1118; --surface:#161A24; --surface-2:#1E2430; --ink:#E4E8F0; --muted:#95A1B6; --line:#28303D;
+  --accent:#8CA6EA; --accent-soft:#1A2238; --cmd:#E2A040; --cmd-soft:#2E2312; --warn:#E08098; --warn-soft:#331A22;
+  --state:#A99AE8; --state-soft:#201C33;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1118; --surface:#161A24; --surface-2:#1E2430; --ink:#E4E8F0; --muted:#95A1B6; --line:#28303D;
+  --accent:#8CA6EA; --accent-soft:#1A2238; --cmd:#E2A040; --cmd-soft:#2E2312; --warn:#E08098; --warn-soft:#331A22;
+  --state:#A99AE8; --state-soft:#201C33;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:44px;font-weight:700;line-height:1.02}
+h2{font-size:27px;font-weight:600;margin-bottom:4px}
+h3{font-size:18px;font-weight:600}
+p{margin:0 0 12px;max-width:66ch}
+code,.mono{font-family:var(--mono)}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 90px}
+header{margin-bottom:38px}
+.kicker{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.lede{font-size:18.5px;max-width:62ch;margin-top:10px}
+section{margin-bottom:52px;scroll-margin-top:20px}
+
+/* tree */
+.treewrap{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.treewrap svg{display:block;min-width:860px;max-width:100%;height:auto;font-family:var(--body)}
+.tnode{cursor:pointer}
+.tnode rect{stroke-width:1.5;transition:stroke-width .12s}
+.tnode:hover rect,.tnode.on rect{stroke-width:3}
+.tnode:focus-visible rect{outline:2px solid var(--accent);outline-offset:2px}
+.tnode text{font-size:14px;font-weight:600;fill:var(--ink);pointer-events:none}
+.tnode text.s{font-size:12px;font-weight:400;fill:var(--muted);font-family:var(--mono)}
+.t-start rect{fill:var(--accent-soft);stroke:var(--accent)}
+.t-state rect{fill:var(--state-soft);stroke:var(--state)}
+.t-flow rect{fill:var(--cmd-soft);stroke:var(--cmd)}
+.tedge{fill:none;stroke:var(--muted);stroke-width:1.5}
+.tedge.back{stroke-dasharray:5 4;stroke:var(--state)}
+.tlabel{font-size:11.5px;font-family:var(--mono);fill:var(--muted)}
+marker path{fill:var(--muted)}
+.hint{font-size:13.5px;color:var(--muted);margin-top:10px}
+
+/* flows */
+.flows{display:grid;gap:18px}
+.flow{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;scroll-margin-top:16px}
+.flow.flash{border-color:var(--cmd);box-shadow:0 0 0 3px var(--cmd-soft)}
+.flow > summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:baseline;gap:12px;background:var(--surface-2)}
+.flow > summary::-webkit-details-marker{display:none}
+.flow > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.flow .tag{font:700 13px var(--mono);color:var(--cmd);background:var(--cmd-soft);border:1px solid var(--cmd);border-radius:4px;padding:2px 7px}
+.flow .ttl{font-family:var(--disp);font-weight:600;font-size:18px}
+.flow .when{color:var(--muted);font-size:14px;margin-left:auto;text-align:right}
+.flow .inner{padding:4px 18px 18px}
+ol.steps{counter-reset:s;list-style:none;margin:0;padding:0}
+ol.steps > li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+ol.steps > li:last-child{border-bottom:0}
+ol.steps > li::before{content:counter(s);font:600 13px var(--mono);color:var(--accent);background:var(--accent-soft);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;margin-top:2px}
+.do{font-family:var(--mono);font-size:13.5px;background:var(--cmd-soft);color:var(--cmd);border:1px solid var(--line);border-radius:5px;padding:6px 9px;display:inline-block;margin-bottom:5px;white-space:pre-wrap;word-break:break-word}
+.say{font-family:var(--mono);font-size:13.5px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--line);border-radius:5px;padding:6px 9px;display:inline-block;margin-bottom:5px}
+.note{font-size:14.5px;color:var(--muted)}
+.note b{color:var(--ink);font-weight:600}
+.out{font:12.5px var(--mono);color:var(--muted);margin-top:3px}
+.out::before{content:"&#8594; ";color:var(--cmd)}
+
+/* misc blocks */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+td code{font-size:13px;color:var(--cmd)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+.l-start::before{background:var(--accent-soft);border-color:var(--accent)}
+.l-state::before{background:var(--state-soft);border-color:var(--state)}
+.l-flow::before{background:var(--cmd-soft);border-color:var(--cmd)}
+.warn{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14.5px;max-width:70ch}
+.cheat{font-size:14.5px}
+.cheat dt{font:500 13.5px var(--mono);color:var(--cmd);margin-top:9px}
+.cheat dd{margin:1px 0 0;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:40px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="kicker">Agentic workspace &#183; quick start</div>
+  <h1>Start Here</h1>
+  <p class="lede">Find your situation in the tree, then follow the numbered steps. Nothing to copy or install per project &#8212; the workspace is already on this machine; you just open a folder and talk.</p>
+</header>
+
+<section id="tree">
+  <h2>Where are you?</h2>
+  <p>Click a box to jump to its steps.</p>
+  <div class="treewrap">
+    <svg viewBox="0 0 1000 700" role="img" aria-label="Decision tree: your situation determines which of eight flows to follow">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+
+      <!-- edges: start -> states -->
+      <path class="tedge" d="M175,345 C205,345 210,70 235,70" marker-end="url(#a)"/>
+      <path class="tedge" d="M175,345 C205,345 210,180 235,180" marker-end="url(#a)"/>
+      <path class="tedge" d="M175,345 C210,345 215,320 235,320" marker-end="url(#a)"/>
+      <path class="tedge" d="M175,345 C205,345 210,500 235,500" marker-end="url(#a)"/>
+      <path class="tedge" d="M175,345 C205,345 210,610 235,610" marker-end="url(#a)"/>
+      <!-- states -> flows -->
+      <path class="tedge" d="M455,70 C510,70 505,45 550,45" marker-end="url(#a)"/>
+      <path class="tedge" d="M455,180 C510,180 505,160 550,160" marker-end="url(#a)"/>
+      <path class="tedge" d="M455,320 C505,320 500,250 550,250" marker-end="url(#a)"/>
+      <path class="tedge" d="M455,320 C505,320 500,320 550,320" marker-end="url(#a)"/>
+      <path class="tedge" d="M455,320 C505,320 500,390 550,390" marker-end="url(#a)"/>
+      <path class="tedge" d="M455,320 C505,320 500,455 550,455" marker-end="url(#a)"/>
+      <path class="tedge" d="M455,500 C510,500 505,545 550,545" marker-end="url(#a)"/>
+      <path class="tedge" d="M455,610 C510,610 505,635 550,635" marker-end="url(#a)"/>
+      <!-- back edges: A and B land you in "set up" -->
+      <path class="tedge back" d="M550,58 C505,105 480,95 345,95 L345,292" marker-end="url(#a)"/>
+      <path class="tedge back" d="M550,173 C500,215 420,215 345,215 L345,292" marker-end="url(#a)"/>
+      <text class="tlabel" x="300" y="276">after A or B you are set up</text>
+
+      <!-- start -->
+      <g class="tnode t-start"><rect x="20" y="315" width="155" height="60" rx="7"/>
+        <text x="34" y="340">Start here</text><text class="s" x="34" y="360">what&#8217;s in front of you?</text></g>
+
+      <!-- states -->
+      <g class="tnode t-state"><rect x="235" y="42" width="220" height="56" rx="7"/>
+        <text x="249" y="66">Nothing exists yet</text><text class="s" x="249" y="85">an idea, empty folder</text></g>
+      <g class="tnode t-state"><rect x="235" y="152" width="220" height="56" rx="7"/>
+        <text x="249" y="176">A repo, no ai/ folder</text><text class="s" x="249" y="195">workspace not attached</text></g>
+      <g class="tnode t-state"><rect x="235" y="292" width="220" height="56" rx="7"/>
+        <text x="249" y="316">A repo with ai/</text><text class="s" x="249" y="335">set up and ready</text></g>
+      <g class="tnode t-state"><rect x="235" y="472" width="220" height="56" rx="7"/>
+        <text x="249" y="496">A fresh computer</text><text class="s" x="249" y="515">nothing installed</text></g>
+      <g class="tnode t-state"><rect x="235" y="582" width="220" height="56" rx="7"/>
+        <text x="249" y="606">The workspace itself</text><text class="s" x="249" y="625">a rule or habit to change</text></g>
+
+      <!-- flows -->
+      <g class="tnode t-flow" data-go="A"><rect x="550" y="20" width="420" height="50" rx="7"/>
+        <text x="566" y="42">A &#183; Start a new project</text><text class="s" x="566" y="60">git init &#183; /shape &#183; /design &#183; ai init</text></g>
+      <g class="tnode t-flow" data-go="B"><rect x="550" y="135" width="420" height="50" rx="7"/>
+        <text x="566" y="157">B &#183; Attach the workspace to a repo</text><text class="s" x="566" y="175">ai init --profile &#183; fill project.md &#183; commit</text></g>
+      <g class="tnode t-flow" data-go="C"><rect x="550" y="225" width="420" height="50" rx="7"/>
+        <text x="566" y="247">C &#183; Build a feature</text><text class="s" x="566" y="265">/shape &#8594; /design &#8594; /plan &#8594; /build</text></g>
+      <g class="tnode t-flow" data-go="D"><rect x="550" y="295" width="420" height="50" rx="7"/>
+        <text x="566" y="317">D &#183; Make a small change</text><text class="s" x="566" y="335">just ask &#183; /review &#183; /handoff</text></g>
+      <g class="tnode t-flow" data-go="E"><rect x="550" y="365" width="420" height="50" rx="7"/>
+        <text x="566" y="387">E &#183; Continue where you left off</text><text class="s" x="566" y="405">git pull &#183; /resume</text></g>
+      <g class="tnode t-flow" data-go="F"><rect x="550" y="430" width="420" height="50" rx="7"/>
+        <text x="566" y="452">F &#183; Decide something hard</text><text class="s" x="566" y="470">/council &#8212; seats argue, you choose</text></g>
+      <g class="tnode t-flow" data-go="G"><rect x="550" y="520" width="420" height="50" rx="7"/>
+        <text x="566" y="542">G &#183; Set up a new computer</text><text class="s" x="566" y="560">clone &#183; bootstrap &#183; secrets &#183; ai verify</text></g>
+      <g class="tnode t-flow" data-go="H"><rect x="550" y="610" width="420" height="50" rx="7"/>
+        <text x="566" y="632">H &#183; Improve the workspace</text><text class="s" x="566" y="650">/remember &#183; edit core/ &#183; ai sync &#183; push</text></g>
+    </svg>
+  </div>
+  <div class="legend"><span class="l-start">start</span><span class="l-state">the state you&#8217;re in</span><span class="l-flow">what to do</span><span>dashed = where you end up afterwards</span></div>
+</section>
+
+<section id="flows">
+  <h2>The flows</h2>
+  <p>Orange = type in the terminal. Blue = type to the agent in chat.</p>
+  <div class="flows">
+
+  <details class="flow" id="A" open>
+    <summary><span class="tag">A</span><span class="ttl">Start a new project</span><span class="when">an idea, nothing built</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="do">mkdir myapp &amp;&amp; cd myapp &amp;&amp; git init</span>
+        <div class="note"><b>git init matters.</b> Handoffs, the build log and every safety check assume git.</div></div></li>
+      <li><div><span class="note"><b>Open the agent in that folder.</b> Your rules, skills, agents and commands are already there &#8212; they live in your home directory, not in the project.</span></div></li>
+      <li><div><span class="say">/shape a tool that files my downloads by type</span>
+        <div class="note">Plain language. It asks questions, pushes back on scope, and writes the one-pager: problem, who, done looks like, and what you&#8217;re <b>not</b> doing.</div>
+        <div class="out">docs/design/&lt;name&gt;.md &#8212; section 1</div></div></li>
+      <li><div><span class="say">/design</span>
+        <div class="note">Pieces, data flow, and at least two real alternatives. <b>The stack gets decided here</b> &#8212; which is why you attach the profile at the next step, not before.</div>
+        <div class="out">same file &#8212; section 2</div></div></li>
+      <li><div><span class="do">ai init --profile react-app</span>
+        <div class="note">Now that you know the stack. Profiles: <code>base</code>, <code>python-api</code>, <code>python-web</code>, <code>react-app</code>, <code>fullstack-ts</code>, <code>data-ml</code>, <code>infra-terraform</code>.</div></div></li>
+      <li><div><span class="note">Fill in <code>ai/rulesync/rules/project.md</code> &#8212; what it is, and the exact run / test / lint commands. Five minutes, once. Then:</span>
+        <span class="do">ai regen</span></div></li>
+      <li><div><span class="do">git add -A &amp;&amp; git commit -m "chore: attach ai workspace"</span>
+        <div class="note">Now carry on with <b>flow C</b> to build it.</div></div></li>
+    </ol></div>
+  </details>
+
+  <details class="flow" id="B">
+    <summary><span class="tag">B</span><span class="ttl">Attach the workspace to an existing repo</span><span class="when">code exists, no ai/ folder</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="do">cd &lt;repo&gt;</span><div class="note">Be on a branch you&#8217;re happy to commit to, or make one first.</div></div></li>
+      <li><div><span class="do">ai init --profile &lt;closest match&gt;</span>
+        <div class="note">It won&#8217;t overwrite anything: existing <code>CLAUDE.md</code> / <code>.cursorrules</code> are <b>imported</b> into <code>ai/rulesync/rules/</code> so nothing is lost.</div></div></li>
+      <li><div><span class="note">Fill in <code>ai/rulesync/rules/project.md</code>: what the project is, the run/test/lint commands, conventions, and the do-not-touch list.</span></div></li>
+      <li><div><span class="do">ai regen</span><div class="note">Generates every tool&#8217;s files from your canonical folder.</div></div></li>
+      <li><div><span class="do">git add -A &amp;&amp; git commit -m "chore: attach ai workspace"</span>
+        <div class="note">Commit the generated files too &#8212; that&#8217;s what lets cloud agents and teammates work with the same rules and <b>zero install</b>.</div></div></li>
+    </ol></div>
+  </details>
+
+  <details class="flow" id="C">
+    <summary><span class="tag">C</span><span class="ttl">Build a feature</span><span class="when">the main loop</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="say">/shape &lt;the feature&gt;</span>
+        <div class="note">Skip only if the feature is obvious and small &#8212; and say you&#8217;re skipping it.</div>
+        <div class="out">docs/design/&lt;feature&gt;.md &#8212; section 1</div></div></li>
+      <li><div><span class="say">/design</span>
+        <div class="note">If the choice is contested or hard to undo, run <span class="say">/council &lt;the question&gt;</span> here (flow F).</div>
+        <div class="out">section 2 &#8212; alternatives table</div></div></li>
+      <li><div><span class="say">/plan</span>
+        <div class="note"><b>Start a fresh session for this.</b> Exact contracts, files, failure modes, ordered tasks each with its verify command.</div>
+        <div class="out">section 3 &#8212; the task list</div></div></li>
+      <li><div><span class="say">/build</span>
+        <div class="note">Fresh session again. Tasks one at a time: implement, test, verify, commit. It stops if the plan turns out wrong rather than improvising.</div>
+        <div class="out">section 4 &#8212; build log</div></div></li>
+      <li><div><span class="say">/review</span><div class="note">Ranked findings with file:line. Then <span class="say">/ship</span> for the full checks and a PR description.</div></div></li>
+      <li><div><span class="say">/handoff</span><div class="note">Before you stop &#8212; every time.</div></div></li>
+    </ol></div>
+  </details>
+
+  <details class="flow" id="D">
+    <summary><span class="tag">D</span><span class="ttl">Make a small change</span><span class="when">a fix, a tweak, an hour&#8217;s work</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="note"><b>Just say what you want.</b> No command needed &#8212; the workflow, quality, git and security rules are always loaded, so it will read before editing, test the change, and commit properly on its own.</span></div></li>
+      <li><div><span class="note">If something is broken rather than missing, say so &#8212; the debugging procedure (reproduce &#8594; hypothesise &#8594; isolate &#8594; fix &#8594; regression test) kicks in automatically.</span></div></li>
+      <li><div><span class="say">/review</span><div class="note">Worth it if you touched anything shared or security-adjacent.</div></div></li>
+      <li><div><span class="say">/handoff</span><div class="note">Only if you&#8217;re leaving it unfinished.</div></div></li>
+    </ol></div>
+  </details>
+
+  <details class="flow" id="E">
+    <summary><span class="tag">E</span><span class="ttl">Continue where you left off</span><span class="when">new day, new tool, or new machine</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="do">cd &lt;repo&gt; &amp;&amp; git pull</span></div></li>
+      <li><div><span class="say">/resume</span>
+        <div class="note">Reads <code>HANDOFF.md</code>, checks the recorded commit still matches, re-runs the verify commands, and reports: <b>state &#183; drift &#183; blockers &#183; proposed next step</b>.</div></div></li>
+      <li><div><span class="note">Say <b>go</b>, or redirect it. Nothing to re-explain &#8212; and this works identically in a different tool, on a different computer, or from the web.</span></div></li>
+    </ol></div>
+  </details>
+
+  <details class="flow" id="F">
+    <summary><span class="tag">F</span><span class="ttl">Decide something hard</span><span class="when">expensive to reverse</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="say">/council should this be a background job or an API call?</span>
+        <div class="note">Phrase it as a question with at least two answers. If it&#8217;s vague, it sharpens it and shows you the question first.</div></div></li>
+      <li><div><span class="note">Three to five seats run <b>in parallel and blind to each other</b> &#8212; architect and skeptic always, then whoever is relevant. Each returns a position, its reasons, what it gives up, and what would prove it wrong.</span></div></li>
+      <li><div><span class="note">The synthesis <b>names where they split</b> and what the disagreement is really about, then recommends one option and the condition that would flip it. It doesn&#8217;t average them into mush.</span></div></li>
+      <li><div><span class="note">If the decision is reversible in an afternoon, it tells you so and just answers instead of convening. The outcome lands in the feature doc&#8217;s alternatives table.</span></div></li>
+    </ol></div>
+  </details>
+
+  <details class="flow" id="G">
+    <summary><span class="tag">G</span><span class="ttl">Set up a new computer</span><span class="when">about ten minutes</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="do">git clone https://github.com/JARGEES/ai_work_setup.git ~/ai</span>
+        <div class="note">Sign in to GitHub when prompted &#8212; the repo is private.</div></div></li>
+      <li><div><span class="do">~/ai/bootstrap/install.ps1</span>
+        <div class="note">macOS / Linux: <code>~/ai/bootstrap/install.sh</code>. Installs Node 22 and the generator, runs the sync, then tells you which agent CLIs are missing and how to install them.</div></div></li>
+      <li><div><span class="note">Fill in <code>~/ai/local/secrets.env</code> &#8212; the file lists which variables it needs, with no values. This file never leaves the machine.</span></div></li>
+      <li><div><span class="do">ai verify</span>
+        <div class="note">Open a new shell first. Prints a table of what each tool on this machine can see.</div></div></li>
+      <li><div><span class="do">git clone &lt;a project&gt; &amp;&amp; cd &lt;it&gt;</span>
+        <div class="note">Then <b>flow E</b>. The project carries its own config, so there&#8217;s nothing else to set up.</div></div></li>
+    </ol></div>
+  </details>
+
+  <details class="flow" id="H">
+    <summary><span class="tag">H</span><span class="ttl">Improve the workspace</span><span class="when">make a lesson stick everywhere</span></summary>
+    <div class="inner"><ol class="steps">
+      <li><div><span class="say">/remember keep commit bodies to three lines unless the why is non-obvious</span>
+        <div class="note"><b>The quick path.</b> Turns it into one durable rule and adds it to your preferences. It will also <i>offer</i> to remember things when you correct it &#8212; nothing is ever written without your yes.</div></div></li>
+      <li><div><span class="note">The longer path, for a new rule / skill / agent / command: edit under <code>~/ai/core/</code> (always on) or <code>~/ai/library/</code> (opt-in per project).</span>
+        <span class="do">ai validate</span>
+        <div class="note">Catches missing frontmatter, tool names leaking into content, secrets, and dangling references.</div></div></li>
+      <li><div><span class="do">ai sync</span><div class="note">Applies it to every tool on this machine, right now.</div></div></li>
+      <li><div><span class="do">git -C ~/ai add -A &amp;&amp; git -C ~/ai commit -m "feat: ..." &amp;&amp; git -C ~/ai push</span></div></li>
+      <li><div><span class="note">Other machines: <span class="do">git -C ~/ai pull &amp;&amp; ai sync</span> &#8212; Projects pick it up when you run <span class="do">ai regen</span> there and commit the diff, so a rule change never alters a repo you aren&#8217;t looking at.</span></div></li>
+    </ol></div>
+  </details>
+
+  </div>
+</section>
+
+<section id="sessions">
+  <h2>When to start a fresh session</h2>
+  <div class="cols">
+    <div class="card">
+      <table>
+        <thead><tr><th>Between</th><th>Fresh session?</th></tr></thead>
+        <tbody>
+          <tr><td>shape &#8594; design</td><td>Same is fine</td></tr>
+          <tr><td>design &#8594; plan</td><td><b>Preferred</b></td></tr>
+          <tr><td>plan &#8594; build</td><td><b>Yes, almost always</b></td></tr>
+          <tr><td>build tasks</td><td>When it gets long</td></tr>
+          <tr><td>any gap over a day</td><td>Yes &#8212; use <code>/resume</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Why it&#8217;s worth it</h3>
+      <p><b>Context budget.</b> A long shaping conversation is dead weight while implementing.</p>
+      <p><b>It&#8217;s a free quality check.</b> The documents exist so a cold reader can pick the work up. If a fresh session has to ask you things the design doc should answer, the doc isn&#8217;t finished &#8212; and you only learn that by starting fresh.</p>
+      <p class="note">You never re-explain: <code>/resume</code> reads the handoff, and naming the feature makes it read the design doc.</p>
+    </div>
+  </div>
+</section>
+
+<section id="cheat">
+  <h2>Everything you can type</h2>
+  <div class="cols">
+    <div class="card cheat"><h3>To the agent, in chat</h3><dl>
+      <dt>/shape</dt><dd>idea &#8594; one-pager: problem, who, done, what we&#8217;re not doing</dd>
+      <dt>/design</dt><dd>pieces, data flow, real alternatives</dd>
+      <dt>/plan</dt><dd>contracts, files, failure modes, ordered tasks</dd>
+      <dt>/build</dt><dd>implement the tasks, verifying each</dd>
+      <dt>/council</dt><dd>several reviewers argue; synthesis names the split</dd>
+      <dt>/review</dt><dd>ranked findings with file:line</dd>
+      <dt>/ship</dt><dd>full checks, commit hygiene, PR description</dd>
+      <dt>/handoff</dt><dd>write and commit the note before you stop</dd>
+      <dt>/resume</dt><dd>read the note, verify it, propose the next step</dd>
+      <dt>/remember</dt><dd>record a durable preference</dd>
+    </dl></div>
+    <div class="card cheat"><h3>In the terminal</h3><dl>
+      <dt>ai init --profile &lt;p&gt;</dt><dd>attach the workspace to a repo (once)</dd>
+      <dt>ai regen</dt><dd>rebuild a project&#8217;s tool files after any change</dd>
+      <dt>ai regen --check</dt><dd>has anything drifted? (use in CI)</dd>
+      <dt>ai sync</dt><dd>apply the workspace to this machine</dd>
+      <dt>ai validate</dt><dd>lint the workspace before committing</dd>
+      <dt>ai verify</dt><dd>what can each tool on this machine see?</dd>
+    </dl>
+    <h3 style="margin-top:14px">Specialists you can ask for</h3>
+    <p class="note">architect &#183; skeptic &#183; product-shaper &#183; reviewer &#183; security-reviewer &#183; test-writer &#183; researcher &#183; docs-writer &#8212; and per project: dba &#183; infra-reviewer &#183; frontend-specialist &#183; api-designer &#183; perf-profiler. Name one (&#8220;get the skeptic to attack this&#8221;) or let it choose.</p>
+    </div>
+  </div>
+</section>
+
+<section id="gotchas">
+  <h2>Three things that trip people up</h2>
+  <div class="cols">
+    <div class="card"><h3>Never edit the generated files</h3>
+      <p class="note">The root <code>AGENTS.md</code>, <code>CLAUDE.md</code> and the dot-folders are <b>output</b>. Edit <code>ai/rulesync/</code> and run <code>ai regen</code>. <code>ai regen --check</code> tells you if someone hand-edited one.</p></div>
+    <div class="card"><h3>A rule change doesn&#8217;t reach projects by itself</h3>
+      <p class="note">Editing <code>~/ai/core/</code> plus <code>ai sync</code> updates <b>this machine</b>. Each project only picks it up when you run <code>ai regen</code> there and commit &#8212; deliberately, so nothing changes under you.</p></div>
+    <div class="card"><h3>Handoff is a claim, not a formality</h3>
+      <p class="note">&#8220;Tests pass&#8221; in a handoff means they were run in that session. The note is the only thing that travels between tools and machines &#8212; a vague one costs the next session real time.</p></div>
+  </div>
+  <div class="warn" style="margin-top:16px"><b>This is new.</b> The shape &#8594; design &#8594; plan &#8594; build ladder has not been run end to end yet. Expect rough edges on the first feature; when you hit one, <code>/remember</code> the fix and it&#8217;s in the workspace for next time.</div>
+</section>
+
+<footer>Agentic workspace &#183; <span class="mono">github.com/JARGEES/ai_work_setup</span> &#183; deeper reference: the Workspace Atlas in <span class="mono">docs/</span></footer>
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll(".tnode[data-go]").forEach(n=>{
+    n.setAttribute("tabindex","0"); n.setAttribute("role","button");
+    const go=()=>{
+      const t=document.getElementById(n.dataset.go); if(!t)return;
+      document.querySelectorAll(".flow").forEach(f=>f.classList.remove("flash"));
+      t.open=true; t.classList.add("flash");
+      t.scrollIntoView({block:"start"});
+      setTimeout(()=>t.classList.remove("flash"),2200);
+      document.querySelectorAll(".tnode").forEach(x=>x.classList.remove("on")); n.classList.add("on");
+    };
+    n.addEventListener("click",go);
+    n.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
+  });
+})();
+</script>
