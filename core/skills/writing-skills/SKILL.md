@@ -8,6 +8,25 @@ targets: ["*"]
 
 Everything in `core/` and `library/` is a rulesync source tree: plain Markdown with YAML frontmatter, generated into each tool's format. Write for *every* harness at once.
 
+## Scaffold first - do not hand-write the file
+
+The workspace has a generator. Use it: it puts the file in the right place with correct frontmatter, wires profiles, updates the secrets example, and costs nothing.
+
+```
+ai add rule <name> [--library --group task|stack|infra] [--globs "**/*.py,..."] [--order 60]
+ai add skill <name> [--library]
+ai add agent <name> [--library] [--writes "tests only"]
+ai add command <name>
+ai add mcp <name> --cmd "npx -y pkg" | --url https://...  [--env TOKEN,OTHER]
+ai add profile <name> [--extends base] [--rules a,b] [--agents c] [--mcp d]
+ai wire <profile> --mcp x --agents y          # existing library items into a profile
+ai import-mcp <file.json> [--name n]          # a vendor's published snippet -> library/mcp/
+ai list                                       # what already exists - check before adding
+```
+Every kind takes `--desc "<one sentence>"`; `--library` makes it opt-in rather than always-on. Then fill in the `TODO` markers the stub leaves, which is the only part that needs judgement.
+
+Run `ai list` before adding anything - the capability may already exist under a different name.
+
 ## Universal rules
 - **Tool-neutral bodies.** Say "the agent", "you", "the tool". Never name a specific harness or model in a body. Tool-specific fragments go only in per-tool frontmatter keys or `core/overrides/`.
 - **Frontmatter always includes** `description` (one sentence, states *when* to use it - this is what triggers on-demand loading) and `targets: ["*"]` unless deliberately narrowed.

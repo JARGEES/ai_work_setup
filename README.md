@@ -28,7 +28,9 @@ Already cloned? `./ai.ps1 sync` (Windows) or `./ai.sh sync`. Bootstrap adds an `
 | leave a task | inside any agent: `/handoff` |
 | pick a task up (any tool, any machine, the web) | `/resume` |
 | pull latest rules into a project | `ai regen` -> commit the diff |
-| add a rule / skill / agent / command / MCP server | edit `core/` or `library/` -> `ai validate` -> commit -> push; other machines: `git pull && ai sync` |
+| add a rule / skill / agent / command / MCP server | `ai add <kind> <name> [--library]` -> fill the TODOs -> `ai validate` -> commit -> push; other machines: `git pull && ai sync` |
+| adopt an MCP server someone published | save their JSON snippet, `ai import-mcp <file>` (strips pasted secrets), then `ai wire <profile> --mcp <name>` |
+| see what already exists | `ai list` |
 | check this machine | `ai verify` |
 
 ## Layout

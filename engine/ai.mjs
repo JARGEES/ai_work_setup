@@ -698,8 +698,11 @@ function cmdImportMcp(args) {
   if (!names.length) die("no servers found in that snippet");
   const LITERAL = /^(?!\$\{)[^\s]{12,}$/;
   for (const n of names) {
-    const name = (args.flags.name && names.length === 1) ? String(args.flags.name) : n;
-    if (!KEBAB.test(name)) die(`server name "${name}" is not kebab-case; pass --name`);
+    let name = (args.flags.name && names.length === 1) ? String(args.flags.name) : n;
+    // vendors publish snake_case and TitleCase freely; normalise rather than refuse
+    const norm = name.toLowerCase().replace(/[_\s]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-{2,}/g, "-").replace(/^-|-$/g, "");
+    if (norm !== name) { log(c.yellow("  rename") + ` ${name} -> ${norm}`); name = norm; }
+    if (!KEBAB.test(name)) die(`cannot derive a kebab-case name from "${n}"; pass --name`);
     const v = servers[n];
     const env = [];
     for (const [k, val] of Object.entries(v.env || {})) {
