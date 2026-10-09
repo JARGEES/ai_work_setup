@@ -466,6 +466,275 @@ function cmdVerify() {
   log(c.dim("  'n/a' = that harness has no user-scope file for the primitive; it gets it via project scope."));
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// add / wire / import-mcp / list  - deterministic scaffolding. No model involved: these exist so
+// adding a capability costs a shell command instead of a conversation.
+// ---------------------------------------------------------------------------------------------
+const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const RULE_GROUPS = ["task", "stack", "infra"];
+
+function fmList(csv) { return "[" + String(csv).split(",").map((x) => `"${x.trim()}"`).filter((x) => x !== '""').join(", ") + "]"; }
+function born(file) { if (existsSync(file)) die(`already exists: ${fwd(path.relative(AI_HOME, file))}`); return file; }
+function wrote(file, text) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, text);
+  log(`  ${c.green("create")}  ${fwd(path.relative(AI_HOME, file))}`);
+  return file;
+}
+
+const TPL = {
+  rule: ({ name, desc, root, globs }) => `---
+root: ${root}
+targets: ["*"]
+description: "${desc}"
+globs: ${globs}
+---
+
+# ${name.replace(/-/g, " ").replace(/^./, (m) => m.toUpperCase())}
+
+TODO: the rule itself. Imperative and testable - "run X before claiming Y", not "it is good to X".
+Keep it under ~60 lines; this is loaded into context${root === "true" ? " on every single turn" : " whenever a matching file is touched"}.
+
+-
+-
+`,
+  skill: ({ name, desc }) => `---
+name: ${name}
+description: "${desc}"
+targets: ["*"]
+---
+
+# ${name.replace(/-/g, " ").replace(/^./, (m) => m.toUpperCase())}
+
+TODO: one paragraph on what this procedure is for and when it beats improvising.
+
+## Procedure
+1.
+2.
+3.
+
+## Stop conditions
+-
+
+## Anti-patterns
+-
+`,
+  agent: ({ name, desc, writes }) => `---
+name: ${name}
+targets: ["*"]
+description: "${desc}"
+claudecode:
+  model: inherit
+---
+
+You are TODO: the role, in one line.
+
+${writes ? `You may create and edit ${writes}; you do not touch anything else. If the job cannot be done within that boundary, stop and say what is needed.` : "You read; you never edit files or run state-changing commands."}
+
+TODO: what it looks at, in priority order.
+1.
+2.
+3.
+
+TODO: the output contract - what it returns and in what shape. Say what it checked and could not verify.
+`,
+  command: ({ name, desc }) => `---
+description: "${desc}"
+targets: ["*"]
+---
+
+TODO: the prompt that runs when you type /${name}. Point at a skill rather than restating it.
+
+Use the TODO skill.
+
+Input from me (may be empty): $ARGUMENTS
+`,
+  mcpStdio: ({ name, desc, cmd, env }) => `{
+  // ${desc}
+  ${env.length ? `// Requires: ${env.map((e) => "${" + e + "}").join(", ")} - set them in local/secrets.env.\n  ` : ""}"mcpServers": {
+    "${name}": {
+      "type": "stdio",
+      "command": ${JSON.stringify(cmd[0])},
+      "args": ${JSON.stringify(cmd.slice(1))},
+      "env": {${env.map((e) => `\n        "${e}": "\${${e}}"`).join(",")}${env.length ? "\n      " : ""}}
+    }
+  }
+}
+`,
+  mcpHttp: ({ name, desc, url, env }) => `{
+  // ${desc}
+  ${env.length ? `// Requires: ${env.map((e) => "${" + e + "}").join(", ")} - set them in local/secrets.env.\n  ` : ""}"mcpServers": {
+    "${name}": {
+      "type": "http",
+      "url": "${url}",
+      "env": {${env.map((e) => `\n        "${e}": "\${${e}}"`).join(",")}${env.length ? "\n      " : ""}}
+    }
+  }
+}
+`,
+  profile: ({ name, desc, ext, sel }) => `{
+  "name": "${name}",
+  "extends": "${ext}",
+  "description": "${desc}",
+  "rules": ${fmList(sel.rules)},
+  "skills": ${fmList(sel.skills)},
+  "subagents": ${fmList(sel.subagents)},
+  "commands": ${fmList(sel.commands)},
+  "mcp": ${fmList(sel.mcp)}
+}
+`,
+};
+
+function cmdAdd(args) {
+  const kind = args._[1], name = args._[2];
+  const kinds = ["rule", "skill", "agent", "command", "mcp", "profile"];
+  if (!kinds.includes(kind)) die(`ai add <${kinds.join("|")}> <name> [options]`);
+  if (!name || !KEBAB.test(name)) die("name must be kebab-case (letters, digits, single hyphens)");
+  const scope = args.flags.library ? "library" : "core";
+  const desc = args.flags.desc || `TODO one sentence: what it does and when to use it`;
+  const base = scope === "core" ? P.core : P.library;
+  let made;
+
+  switch (kind) {
+    case "rule": {
+      const group = args.flags.group;
+      if (scope === "library" && !RULE_GROUPS.includes(group)) die(`library rules need --group ${RULE_GROUPS.join("|")}`);
+      const root = scope === "core" ? "true" : "false";
+      const globs = args.flags.globs ? fmList(args.flags.globs) : '["**/*"]';
+      if (scope === "library" && !args.flags.globs) log(c.yellow("  note  ") + "no --globs: this rule will apply to every file in any project that selects it");
+      const file = scope === "core"
+        ? path.join(base, "rules", `${args.flags.order || "60"}-${name}.md`)
+        : path.join(base, "rules", group, `${name}.md`);
+      made = wrote(born(file), TPL.rule({ name, desc, root, globs }));
+      break;
+    }
+    case "skill":
+      made = wrote(born(path.join(base, "skills", name, "SKILL.md")), TPL.skill({ name, desc }));
+      break;
+    case "agent":
+      made = wrote(born(path.join(base, "subagents", `${name}.md`)), TPL.agent({ name, desc, writes: args.flags.writes }));
+      break;
+    case "command":
+      if (scope !== "core") die("commands live in core/ (drop --library)");
+      made = wrote(born(path.join(P.core, "commands", `${name}.md`)), TPL.command({ name, desc }));
+      break;
+    case "mcp": {
+      const env = args.flags.env ? String(args.flags.env).split(",").map((e) => e.trim().toUpperCase()).filter(Boolean) : [];
+      if (!args.flags.cmd && !args.flags.url) die('need --cmd "npx -y some-server" or --url https://...');
+      const file = path.join(P.library, "mcp", `${name}.jsonc`);
+      made = wrote(born(file), args.flags.url
+        ? TPL.mcpHttp({ name, desc, url: args.flags.url, env })
+        : TPL.mcpStdio({ name, desc, cmd: String(args.flags.cmd).split(/\s+/), env }));
+      if (env.length) {
+        const ex = path.join(AI_HOME, "bootstrap", "secrets.example.env");
+        const cur = readFileSync(ex, "utf8");
+        const add = env.filter((e) => !new RegExp(`^${e}=`, "m").test(cur));
+        if (add.length) {
+          writeFileSync(ex, cur.trimEnd() + `\n\n# library/mcp/${name}.jsonc\n` + add.map((e) => `${e}=`).join("\n") + "\n");
+          log(`  ${c.green("update")}  bootstrap/secrets.example.env  (+${add.join(", ")})`);
+        }
+        log(c.yellow("  todo  ") + `add ${env.join(", ")} to local/secrets.env on each machine`);
+      }
+      break;
+    }
+    case "profile": {
+      const sel = { rules: args.flags.rules || "", skills: args.flags.skills || "", subagents: args.flags.agents || "", commands: args.flags.commands || "", mcp: args.flags.mcp || "" };
+      made = wrote(born(path.join(P.profiles, `${name}.jsonc`)), TPL.profile({ name, desc, ext: args.flags.extends || "base", sel }));
+      break;
+    }
+  }
+
+  if (args.flags.profile) wireInto(String(args.flags.profile), kind, name, scope);
+  log("");
+  log(c.bold("next:"));
+  log(`  1. Fill in the TODOs: ${fwd(path.relative(AI_HOME, made))}`);
+  log(`  2. ${c.dim("ai validate")}   then   ${c.dim(scope === "core" || kind === "command" ? "ai sync" : "ai sync   (library items reach a project via its profile + ai regen)")}`);
+  log(`  3. ${c.dim('git -C ~/ai add -A && git -C ~/ai commit -m "feat: add ' + kind + " " + name + '" && git -C ~/ai push')}`);
+}
+
+const PROFILE_KEY = { rule: "rules", skill: "skills", agent: "subagents", command: "commands", mcp: "mcp" };
+function wireInto(profileName, kind, item, scope) {
+  if (scope === "core") { log(c.yellow("  note  ") + "core items are always on; profiles only select library items - not wiring"); return; }
+  const key = PROFILE_KEY[kind];
+  if (!key) die(`cannot wire a ${kind} into a profile`);
+  const file = path.join(P.profiles, `${profileName}.jsonc`);
+  if (!existsSync(file)) die(`no such profile: ${profileName}`);
+  let text = readFileSync(file, "utf8");
+  const m = text.match(new RegExp(`"${key}":\\s*\\[(.*?)\\]`, "s"));
+  if (!m) die(`profile ${profileName} has no "${key}" list`);
+  const cur = m[1].split(",").map((x) => x.trim().replace(/^"|"$/g, "")).filter(Boolean);
+  if (cur.includes(item)) { log(c.dim(`  already in ${profileName}: ${key}/${item}`)); return; }
+  const next = [...cur, item];
+  text = text.slice(0, m.index) + `"${key}": [${next.map((x) => `"${x}"`).join(", ")}]` + text.slice(m.index + m[0].length);
+  writeFileSync(file, text);
+  log(`  ${c.green("wire")}    profiles/${profileName}.jsonc  ${key} += ${item}`);
+}
+
+function cmdWire(args) {
+  const profileName = args._[1];
+  if (!profileName) die('ai wire <profile> --rules a,b --agents c --mcp d --skills e');
+  for (const [flag, kind] of [["rules", "rule"], ["skills", "skill"], ["agents", "agent"], ["commands", "command"], ["mcp", "mcp"]]) {
+    if (!args.flags[flag]) continue;
+    for (const item of String(args.flags[flag]).split(",").map((x) => x.trim()).filter(Boolean)) {
+      if (!existsSync(libraryPath(PROFILE_KEY[kind], item))) die(`not in library/: ${PROFILE_KEY[kind]}/${item}`);
+      wireInto(profileName, kind, item, "library");
+    }
+  }
+  log(c.dim("  then: ai validate, and `ai regen --refresh-profile` in projects on this profile"));
+}
+
+// Convert a vendor's published MCP snippet into a library file. Pure string work.
+function cmdImportMcp(args) {
+  const src = args._[1];
+  if (!src) die('ai import-mcp <file.json>   (the {"mcpServers": {...}} block a vendor gives you)');
+  let raw;
+  if (src === "-") raw = readFileSync(0, "utf8");
+  else { if (!existsSync(src)) die(`no such file: ${src}`); raw = readFileSync(src, "utf8"); }
+  let obj;
+  try { obj = JSON.parse(stripJsonc(raw)); } catch (e) { die(`not valid JSON: ${e.message}`); }
+  const servers = obj.mcpServers || obj.servers || obj;
+  const names = Object.keys(servers);
+  if (!names.length) die("no servers found in that snippet");
+  const LITERAL = /^(?!\$\{)[^\s]{12,}$/;
+  for (const n of names) {
+    const name = (args.flags.name && names.length === 1) ? String(args.flags.name) : n;
+    if (!KEBAB.test(name)) die(`server name "${name}" is not kebab-case; pass --name`);
+    const v = servers[n];
+    const env = [];
+    for (const [k, val] of Object.entries(v.env || {})) {
+      const varName = /^\$\{(.+)\}$/.test(String(val)) ? String(val).slice(2, -1) : k.toUpperCase();
+      if (LITERAL.test(String(val))) log(c.yellow("  strip ") + `env ${k} had a literal value - replaced with \${${varName}}; put the real value in local/secrets.env`);
+      env.push(varName);
+    }
+    const desc = args.flags.desc || `Imported ${new Date().toISOString().slice(0, 10)}. TODO: one line on what it is for.`;
+    const file = path.join(P.library, "mcp", `${name}.jsonc`);
+    wrote(born(file), v.url || v.type === "http"
+      ? TPL.mcpHttp({ name, desc, url: v.url, env })
+      : TPL.mcpStdio({ name, desc, cmd: [v.command, ...(v.args || [])], env }));
+    if (env.length) log(c.yellow("  todo  ") + `set ${env.join(", ")} in local/secrets.env`);
+  }
+  log("");
+  log(c.dim("  then: ai validate, then `ai wire <profile> --mcp <name>` to give a project type access"));
+}
+
+function cmdList(args) {
+  const inv = {
+    "rules (always on)": walk(path.join(P.core, "rules"), (p) => p.endsWith(".md")).map((p) => path.basename(p, ".md")),
+    "rules (library)": walk(path.join(P.library, "rules"), (p) => p.endsWith(".md")).map((p) => `${path.basename(path.dirname(p))}/${path.basename(p, ".md")}`),
+    "skills": [...readdirSync(path.join(P.core, "skills")), ...readdirSync(path.join(P.library, "skills"))],
+    "agents": [...walk(path.join(P.core, "subagents")), ...walk(path.join(P.library, "subagents"))].map((p) => path.basename(p, ".md")),
+    "commands": walk(path.join(P.core, "commands")).map((p) => path.basename(p, ".md")).map((n) => "/" + n),
+    "mcp": [...Object.keys(readJson(path.join(P.core, "mcp.jsonc")).mcpServers || {}), ...walk(path.join(P.library, "mcp")).map((p) => path.basename(p, ".jsonc"))],
+    "profiles": readdirSync(P.profiles).map((f) => f.replace(".jsonc", "")),
+  };
+  if (args.flags.json) { log(JSON.stringify(inv, null, 2)); return; }
+  log(c.bold("workspace inventory") + c.dim(`  ${fwd(AI_HOME)}`));
+  for (const [k, v] of Object.entries(inv)) {
+    log(`  ${c.green(String(v.length).padStart(3))}  ${k.padEnd(18)} ${c.dim(v.join(" "))}`);
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------------------------
@@ -475,6 +744,10 @@ switch (cmd) {
   case "sync": cmdSync(args); break;
   case "init": cmdInit(args); break;
   case "regen": cmdRegen(args); break;
+  case "add": cmdAdd(args); break;
+  case "wire": cmdWire(args); break;
+  case "import-mcp": cmdImportMcp(args); break;
+  case "list": cmdList(args); break;
   case "validate": cmdValidate(); break;
   case "verify": case "doctor": cmdVerify(); break;
   default:
@@ -483,6 +756,10 @@ switch (cmd) {
   ai sync [--targets t1,t2] [--dry-run]     core -> this machine's harness user-scope files
   ai init [dir] --profile <name> [--force]  attach workspace to a project and generate its tool files
   ai regen [dir] [--check] [--refresh-profile] [--force]
+  ai add <kind> <name> [--library] [...]    scaffold a rule|skill|agent|command|mcp|profile
+  ai wire <profile> --mcp x --agents y      add existing library items to a profile
+  ai import-mcp <file.json> [--name n]      convert a vendor MCP snippet into library/mcp/
+  ai list [--json]                          everything this workspace provides
   ai validate                               lint core/, library/, profiles/
   ai verify                                 show what each harness on this machine sees
 
