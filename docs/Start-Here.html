@@ -432,7 +432,10 @@ html{scroll-behavior:smooth}
     <div class="inner"><ol class="steps">
       <li><div><span class="say">/remember keep commit bodies to three lines unless the why is non-obvious</span>
         <div class="note"><b>The quick path.</b> Turns it into one durable rule and adds it to your preferences. It will also <i>offer</i> to remember things when you correct it &#8212; nothing is ever written without your yes.</div></div></li>
-      <li><div><span class="note">The longer path, for a new rule / skill / agent / command: edit under <code>~/ai/core/</code> (always on) or <code>~/ai/library/</code> (opt-in per project).</span>
+      <li><div><span class="note">For a new rule / skill / agent / command / MCP server, scaffold it rather than writing the file by hand &#8212; correct path, frontmatter and wiring, and it costs no tokens:</span>
+        <span class="do">ai list
+ai add agent perf-hawk --library --desc "..." --profile react-app</span>
+        <div class="note">Then fill in the TODO markers it leaves &#8212; the only part that needs judgement.</div>
         <span class="do">ai validate</span>
         <div class="note">Catches missing frontmatter, tool names leaking into content, secrets, and dangling references.</div></div></li>
       <li><div><span class="do">ai sync</span><div class="note">Applies it to every tool on this machine, right now.</div></div></li>
@@ -595,8 +598,12 @@ html{scroll-behavior:smooth}
     <div class="last"><b>filesystem</b><span>Scoped access to one folder outside the repo.<span class="sc">needs EXTRA_FS_ROOT</span></span></div>
   </div>
 
-  <div class="ihead"><h3>Engine commands</h3><span class="n">6</span><span class="trig">in the terminal, not in chat</span></div>
+  <div class="ihead"><h3>Engine commands</h3><span class="n">10</span><span class="trig">in the terminal &#8212; scripted, no model, no usage</span></div>
   <div class="inv">
+    <div><b>ai list</b><span>Everything the workspace provides. Check here before adding.</span></div>
+    <div><b>ai add &lt;kind&gt; &lt;name&gt;</b><span>Scaffold a rule, skill, agent, command, mcp or profile &#8212; right path, right frontmatter, TODOs to fill.<span class="sc">--library --group --globs --env --profile --writes --desc</span></span></div>
+    <div><b>ai wire &lt;profile&gt;</b><span>Add existing library items to a profile.<span class="sc">--rules --skills --agents --mcp</span></span></div>
+    <div><b>ai import-mcp &lt;file&gt;</b><span>Convert a vendor&#8217;s published snippet; rewrites any pasted key as <code>${VAR}</code>.</span></div>
     <div><b>ai init --profile p</b><span>Attach the workspace to a repo. Once per repo.</span></div>
     <div><b>ai regen</b><span>Rebuild a project&#8217;s tool files after any change under <code>ai/rulesync/</code>.</span></div>
     <div><b>ai regen --check</b><span>Fails if a generated file drifted. Use it in CI.</span></div>
@@ -616,7 +623,15 @@ html{scroll-behavior:smooth}
     <div class="last"><b>infra-terraform</b><span>6 rules &#183; infra-reviewer</span></div>
   </div>
 
-  <div class="warn" style="margin-top:22px"><b>Adding to any of these is the same five steps.</b> Write the file under <code>~/ai/core/</code> (everywhere) or <code>~/ai/library/</code> (opt-in), run <code>ai validate</code>, run <code>ai sync</code>, commit, push. The <code>writing-skills</code> skill has the frontmatter for each kind &#8212; or just say what you want and ask for it to be written.</div>
+  <div class="ihead"><h3>Adding to any of this</h3><span class="n">scripted</span><span class="trig">the generator does the mechanical part, so it is not a conversation</span></div>
+  <div class="inv" style="grid-template-columns:1fr">
+    <div style="grid-template-columns:30px 1fr"><b>1</b><span><code>ai list</code> &#8212; does it already exist?</span></div>
+    <div style="grid-template-columns:30px 1fr"><b>2</b><span><code>ai add skill my-thing --desc "what it does and when"</code> &#8212; writes the file with correct frontmatter and <code>TODO</code> markers. <code>--library</code> makes it opt-in; <code>--profile python-web</code> wires it in at the same time.</span></div>
+    <div style="grid-template-columns:30px 1fr"><b>3</b><span>Fill in the TODOs. <b>The only part that needs judgement</b> &#8212; and the only part worth asking an agent for.</span></div>
+    <div style="grid-template-columns:30px 1fr"><b>4</b><span><code>ai validate</code> then <code>ai sync</code> &#8212; live on this machine.</span></div>
+    <div class="last" style="grid-template-columns:30px 1fr"><b>5</b><span>Commit and push. Other machines: <code>git pull &amp;&amp; ai sync</code>. Projects: <code>ai regen</code> there.</span></div>
+  </div>
+  <div class="warn" style="margin-top:14px"><b>Adopting an MCP server someone else published</b> is two commands: save the JSON block from their README, run <code>ai import-mcp that-file.json</code>, then <code>ai wire &lt;profile&gt; --mcp &lt;name&gt;</code>. The import normalises the name and rewrites every literal env value as <code>${VAR}</code>, so a key pasted from a README cannot end up committed.</div>
 </section>
 
 <section id="sessions">
