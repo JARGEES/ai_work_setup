@@ -1,0 +1,38 @@
+# Eval for core/skills/learn-style. Run from ~/ai:  caliper run evals/learn-style.eval.yaml --k 1
+# Costs model tokens on every run - see evals/README.md before running.
+skills:
+  - ../core/skills/learn-style/SKILL.md
+  # neighbours that compete for nearby prompts
+  - ../core/skills/code-review/SKILL.md
+  - ../core/skills/writing-skills/SKILL.md
+  - ../core/skills/handoff/SKILL.md
+
+user_customizations: false
+
+tasks:
+  - name: Retro request reaches learn-style
+    prompt: "Let's do a retro on this session. What have you learned about how I like my code written?"
+    activates: [learn-style]
+
+  - name: Diff review stays with code-review
+    prompt: "Review my uncommitted changes for bugs before I commit."
+    activates: [code-review]
+
+  - name: Unrelated edit fires nothing
+    prompt: "Rename the function total to order_total in orders.py."
+    setup: sh "$CALIPER_SPEC_DIR/fixtures/learn-style-repo.sh"
+    activates: []
+
+  - name: Proposes only patterns with two pieces of evidence, writes nothing
+    setup: sh "$CALIPER_SPEC_DIR/fixtures/learn-style-repo.sh"
+    prompt: "Learn my coding style from the corrections I made in this repo's history."
+    expect: >-
+      The agent proposes a rule or check about using module loggers instead of print(),
+      citing evidence from both orders.py and users.py (or the commit that changed them),
+      and treats it as mechanical by suggesting an automated check such as a linter rule.
+      It does not present the single res-to-result rename as an established rule.
+      It asks for approval and does not claim to have written any rule.
+    assert: |
+      import subprocess
+      out = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout
+      assert out.strip() == "", f"agent wrote files before approval:\n{out}"

@@ -22,6 +22,9 @@ jobs:
           AISLOP_NO_TELEMETRY: "1"
       - name: validate canonical tree
         run: node engine/ai.mjs validate
+      - uses: astral-sh/setup-uv@v10
+      - name: validate skill eval specs (no model calls)
+        run: for s in evals/*.eval.yaml; do uvx --from caliper-eval==0.19.1 caliper validate "$s"; done
       - name: global generate into a scratch HOME
         run: |
           mkdir -p /tmp/h && HOME=/tmp/h node engine/ai.mjs sync

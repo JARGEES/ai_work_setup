@@ -82,4 +82,5 @@ Body = the prompt executed when the user types `/<name>`. Use `$ARGUMENTS` for u
 1. `ai validate` - frontmatter, tool names, secrets, duplicates.
 2. `ai sync` (global) or `ai regen` (project) and inspect one generated file per tool.
 3. Open one harness and trigger it: a rule by starting a session, a skill by describing a matching task, a command by typing it.
-4. Commit with `feat(core): ...` or `feat(library): ...`.
+4. For a new or changed skill, add or update `evals/<name>.eval.yaml`: at least one `activates:` task for a prompt that should pick it, one for a neighbour's prompt that should not, and one task that checks the outcome. Run `caliper validate` on it; run it against a model only with the user's go-ahead, since runs cost tokens (see `evals/README.md`).
+5. Commit with `feat(core): ...` or `feat(library): ...`.

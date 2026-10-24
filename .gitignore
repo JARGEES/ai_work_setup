@@ -6,3 +6,5 @@ local/*
 # OS / editor noise
 .DS_Store
 Thumbs.db
+# caliper eval results (local runs, may contain transcripts)
+.caliper/
