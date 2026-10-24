@@ -1,7 +1,7 @@
 ---
 root: true
 targets: ["*"]
-description: "Evidence before claims: verification, testing, and faithful reporting"
+description: "Evidence before claims, surgical changes, and code quality"
 globs: ["**/*"]
 ---
 
@@ -29,3 +29,10 @@ globs: ["**/*"]
 - No silent error swallowing. Handle errors where they can be handled; otherwise let them surface with context.
 - Comments explain *why*, not *what*. Do not narrate the obvious.
 - Prefer boring, readable solutions. Cleverness needs a justification in a comment.
+- No error handling for scenarios that cannot happen. Validate at boundaries (input, I/O, network), not between your own functions.
+
+## Surgical changes
+- Every changed line traces to the request. If you cannot say which part of the request a line serves, revert it.
+- Do not "improve" adjacent code, comments, or formatting you were not asked to touch. Mention it instead.
+- Remove the imports, variables, and functions your change made unused. Leave pre-existing dead code alone unless asked; mention it.
+- When the post-edit slop check reports findings in a file you edited, fix them before moving on, or say why the finding is wrong.
