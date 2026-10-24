@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace User Guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+:root{
+  --bg:#F6F7FB; --surface:#FFFFFF; --surface-2:#ECEFF6; --ink:#15192B; --muted:#5A6378; --line:#D5DAE5;
+  --accent:#2D4BA0; --accent-soft:#E3E9F8; --cmd:#8A5200; --cmd-soft:#FBEEDB; --warn:#A33B52; --warn-soft:#FBE7EC;
+  --ok:#22714A; --ok-soft:#E1F3E9; --state:#4A3B8C; --state-soft:#E9E5F6;
+  --disp:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E1118; --surface:#161A24; --surface-2:#1E2430; --ink:#E4E8F0; --muted:#95A1B6; --line:#28303D;
+  --accent:#8CA6EA; --accent-soft:#1A2238; --cmd:#E2A040; --cmd-soft:#2E2312; --warn:#E08098; --warn-soft:#331A22;
+  --ok:#6FCB98; --ok-soft:#13281D; --state:#A99AE8; --state-soft:#201C33;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E1118; --surface:#161A24; --surface-2:#1E2430; --ink:#E4E8F0; --muted:#95A1B6; --line:#28303D;
+  --accent:#8CA6EA; --accent-soft:#1A2238; --cmd:#E2A040; --cmd-soft:#2E2312; --warn:#E08098; --warn-soft:#331A22;
+  --ok:#6FCB98; --ok-soft:#13281D; --state:#A99AE8; --state-soft:#201C33;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(32px,6vw,46px);font-weight:700;line-height:1.05}
+h2{font-size:clamp(23px,4vw,28px);font-weight:600;margin-bottom:6px}
+h3{font-size:18px;font-weight:600;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+p code,li code,td code{background:var(--surface-2);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.wrap{max-width:1040px;margin:0 auto;padding:36px 16px 90px}
+header{margin-bottom:28px}
+.kicker{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.lede{font-size:19px;max-width:60ch;margin-top:12px}
+section{margin:0 0 56px;scroll-margin-top:72px}
+.sub{color:var(--muted);margin-bottom:18px}
+.num{font:600 13px var(--mono);color:var(--muted);margin-right:8px}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1040px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.bar .in::-webkit-scrollbar{display:none}
+.bar a{flex:none;text-decoration:none;color:var(--muted);font:500 13px var(--body);padding:5px 10px;border-radius:6px;white-space:nowrap}
+.bar a:hover,.bar a.on{color:var(--ink);background:var(--surface-2)}
+.bar button{flex:none;margin-left:auto;font:500 12px var(--mono);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}
+
+/* picker */
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pick{display:block;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;transition:border-color .12s,transform .12s}
+.pick:hover{border-color:var(--accent);transform:translateY(-1px)}
+.pick b{display:block;font-family:var(--disp);font-weight:600;font-size:16px;margin-bottom:2px}
+.pick span{color:var(--muted);font-size:14px}
+.pick.first{background:var(--accent-soft);border-color:var(--accent)}
+
+/* overview diagram */
+.map{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.box{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:14px}
+.box h3{font-size:16px}
+.box p{font-size:14.5px;margin:0;color:var(--muted)}
+.box.src{border-color:var(--accent);background:var(--accent-soft)}
+.box.eng{border-color:var(--cmd);background:var(--cmd-soft)}
+.box.out{border-color:var(--state);background:var(--state-soft)}
+.arrow{display:grid;place-items:center;color:var(--muted);font:600 13px var(--mono);text-align:center;min-width:60px}
+.arrow::before{content:"\2192";font-size:26px;line-height:1;display:block}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tools span{font:500 12.5px var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.map2{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:760px){
+  .map{grid-template-columns:1fr}
+  .arrow{min-width:0;padding:2px 0}
+  .arrow::before{content:"\2193"}
+  .map2{grid-template-columns:1fr}
+}
+
+/* glossary */
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.term b{font-family:var(--disp);font-weight:600}
+.term .eg{display:block;color:var(--muted);font-size:13.5px;margin-top:4px}
+.term p{font-size:15px;margin:2px 0 0}
+
+/* flow cards */
+.flows{display:grid;gap:14px}
+details.flow{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;scroll-margin-top:72px}
+details.flow[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.flow > summary{position:relative;list-style:none;cursor:pointer;padding:14px 44px 14px 16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;background:var(--surface-2)}
+details.flow > summary::-webkit-details-marker{display:none}
+details.flow > summary::after{content:"+";position:absolute;right:16px;top:12px;font:600 18px var(--mono);color:var(--muted)}
+details.flow[open] > summary::after{content:"\2212"}
+details.flow > summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tag{font:600 12.5px var(--mono);color:var(--cmd);background:var(--cmd-soft);border:1px solid var(--cmd);border-radius:4px;padding:1px 7px}
+.ttl{font-family:var(--disp);font-weight:600;font-size:17.5px}
+.when{color:var(--muted);font-size:14px;flex-basis:100%}
+.inner{padding:6px 16px 16px}
+ol.steps{counter-reset:s;list-style:none;margin:0;padding:0}
+ol.steps > li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+ol.steps > li:last-child{border-bottom:0}
+ol.steps > li::before{content:counter(s);font:600 13px var(--mono);color:var(--accent);background:var(--accent-soft);border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+ol.steps p{margin:0 0 6px}
+ol.steps .why{color:var(--muted);font-size:14.5px}
+
+/* commands */
+.cmd{display:flex;align-items:flex-start;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin:6px 0;font:14px/1.45 var(--mono)}
+.cmd code{white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-width:0;background:none;padding:0;font-size:inherit}
+.cmd .where{padding-top:2px}
+.cmd .where{flex:none;font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--cmd)}
+.cmd.chat .where{color:var(--state)}
+.cmd button{flex:none;font:500 11.5px var(--mono);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer}
+.cmd button:hover{color:var(--ink);border-color:var(--muted)}
+.cmd button.done{color:var(--ok);border-color:var(--ok)}
+
+/* ladder strip */
+.ladder{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}
+.ladder span{font:600 13px var(--mono);background:var(--cmd-soft);color:var(--cmd);border:1px solid var(--cmd);border-radius:6px;padding:4px 10px}
+.ladder i{color:var(--muted);font-style:normal}
+
+/* callouts */
+.note{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;font-size:15px}
+.warn{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;font-size:15px}
+.good{border-left:4px solid var(--ok);background:var(--ok-soft);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0;font-size:15px}
+.note p,.warn p,.good p{margin:0}
+
+/* guard cards */
+.guards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.guard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.guard .k{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ok)}
+.guard h3{margin:4px 0}
+.guard p{font-size:15px;margin:0 0 6px}
+.guard .see{font-size:14px;color:var(--muted)}
+
+/* loop */
+.loop{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 16px}
+.loop div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px;position:relative}
+.loop b{display:block;font-family:var(--disp);font-size:15px}
+.loop div:not(:last-child)::after{content:"\2192";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:18px}
+@media (max-width:760px){
+  .loop{grid-template-columns:1fr;gap:22px}
+  .loop div:not(:last-child)::after{content:"\2193";right:auto;left:50%;top:auto;bottom:-17px;transform:translateX(-50%)}
+}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap;font-family:var(--mono);font-size:14px}
+.pill{font:500 11px var(--mono);border-radius:999px;padding:1px 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.lib{color:var(--state);border-color:var(--state)}
+.reftabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.reftabs button{font:500 14px var(--body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+.reftabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.refpane[hidden]{display:none}
+
+/* trouble */
+.trouble{display:grid;gap:8px}
+.trouble details{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.trouble summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none}
+.trouble summary::-webkit-details-marker{display:none}
+.trouble summary code{font-weight:400}
+.trouble .fix{padding:0 14px 12px}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+
+<nav class="bar" aria-label="Sections">
+  <div class="in">
+    <a href="#start">Start</a>
+    <a href="#idea">The idea</a>
+    <a href="#words">Words</a>
+    <a href="#setup">Set up</a>
+    <a href="#project">Projects</a>
+    <a href="#work">Workflows</a>
+    <a href="#guards">Guards</a>
+    <a href="#style">Your style</a>
+    <a href="#grow">Add things</a>
+    <a href="#ref">Reference</a>
+    <a href="#trouble">Problems</a>
+    <button type="button" id="theme" aria-label="Switch light or dark theme">theme</button>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<header id="start">
+  <div class="kicker">ai workspace &middot; user guide</div>
+  <h1>How to use your AI coding workspace</h1>
+  <p class="lede">One folder of instructions that every AI coding tool on every computer follows. Pick what you want to do below. Each card has numbered steps and commands you can copy.</p>
+</header>
+
+<section aria-labelledby="pick-h">
+  <h2 id="pick-h">What do you want to do?</h2>
+  <p class="sub">Start with the blue card if this is your first time.</p>
+  <div class="picker">
+    <a class="pick first" href="#idea"><b>Understand it first</b><span>The whole idea in one picture</span></a>
+    <a class="pick" href="#setup"><b>Set up a computer</b><span>New machine, or one that already has a copy</span></a>
+    <a class="pick" href="#project"><b>Use it in a project</b><span>Connect a code repository</span></a>
+    <a class="pick" href="#w-feature"><b>Build a new feature</b><span>From idea to pull request</span></a>
+    <a class="pick" href="#w-small"><b>Make a small change</b><span>Quick fixes and tweaks</span></a>
+    <a class="pick" href="#w-bug"><b>Fix a bug</b><span>Find the real cause first</span></a>
+    <a class="pick" href="#w-review"><b>Review code</b><span>Before you merge</span></a>
+    <a class="pick" href="#w-decide"><b>Make a hard decision</b><span>Get conflicting expert views</span></a>
+    <a class="pick" href="#w-switch"><b>Stop or switch tools</b><span>Continue on another tool or PC</span></a>
+    <a class="pick" href="#style"><b>Teach it your style</b><span>Learn from your corrections</span></a>
+    <a class="pick" href="#grow"><b>Add a skill or rule</b><span>Grow the workspace</span></a>
+    <a class="pick" href="#trouble"><b>Something broke</b><span>Common errors and fixes</span></a>
+  </div>
+</section>
+
+<section id="idea" aria-labelledby="idea-h">
+  <h2 id="idea-h"><span class="num">01</span>The idea in one picture</h2>
+  <p class="sub">You write instructions once. A small program copies them into every AI tool, in the format each tool understands.</p>
+  <div class="map">
+    <div class="box src">
+      <h3>1 &middot; The workspace</h3>
+      <p>A GitHub repository cloned to <code>~/ai</code> on every computer. It holds all rules, skills, agents and commands.</p>
+    </div>
+    <div class="arrow">ai sync</div>
+    <div class="box eng">
+      <h3>2 &middot; The engine</h3>
+      <p>Translates the workspace into each tool's own settings files. Runs in seconds.</p>
+    </div>
+    <div class="arrow">writes</div>
+    <div class="box out">
+      <h3>3 &middot; Your AI tools</h3>
+      <p>All of them now follow the same instructions.</p>
+      <div class="tools"><span>Claude Code</span><span>Codex</span><span>Gemini</span><span>Copilot</span><span>Cursor</span></div>
+    </div>
+  </div>
+  <div class="map2">
+    <div class="box">
+      <h3>Two places it lands</h3>
+      <p><b>Your computer</b> (<code>ai sync</code>): applies to everything you do.<br><b>A project</b> (<code>ai init</code>): a copy inside the repo, so teammates and cloud agents get it too.</p>
+    </div>
+    <div class="box">
+      <h3>How work moves between tools</h3>
+      <p>A file called <code>HANDOFF.md</code> in each project records where you stopped. Any tool can read it and continue.</p>
+    </div>
+  </div>
+  <div class="note"><p><b>The one rule:</b> change things in <code>~/ai</code>, never in the generated files (like <code>~/.claude/CLAUDE.md</code>). The next sync overwrites generated files.</p></div>
+</section>
+
+<section id="words" aria-labelledby="words-h">
+  <h2 id="words-h"><span class="num">02</span>Words you will see</h2>
+  <p class="sub">Eight terms. That is all the vocabulary you need.</p>
+  <div class="gloss">
+    <div class="term"><b>Rule</b><p>An instruction the AI always follows.</p><span class="eg">e.g. "run the tests before saying it works"</span></div>
+    <div class="term"><b>Skill</b><p>A step-by-step procedure the AI loads only when the task matches.</p><span class="eg">e.g. how to debug, how to review</span></div>
+    <div class="term"><b>Command</b><p>A shortcut you type in the chat, starting with <code>/</code>.</p><span class="eg">e.g. <code>/plan</code>, <code>/handoff</code></span></div>
+    <div class="term"><b>Agent</b><p>A specialist helper the AI can hand a job to. It works separately and reports back.</p><span class="eg">e.g. reviewer, test-writer, skeptic</span></div>
+    <div class="term"><b>Hook</b><p>A small script that runs automatically at a moment, like after every file edit.</p><span class="eg">e.g. the slop check, the danger guard</span></div>
+    <div class="term"><b>MCP server</b><p>A connection that lets the AI use an outside tool.</p><span class="eg">e.g. GitHub, a database, a browser</span></div>
+    <div class="term"><b>Profile</b><p>A ready-made bundle of extra rules and agents for one kind of project.</p><span class="eg">e.g. <code>python-api</code>, <code>react-app</code></span></div>
+    <div class="term"><b>Slop</b><p>Low-quality code AI tends to write: comments that repeat the code, swallowed errors, needless wrappers.</p><span class="eg">The guards below catch it.</span></div>
+  </div>
+</section>
+
+<section id="setup" aria-labelledby="setup-h">
+  <h2 id="setup-h"><span class="num">03</span>Set up a computer</h2>
+  <p class="sub">Once per computer. Open <b>PowerShell</b> and run each command, one at a time.</p>
+  <div class="flows">
+
+    <details class="flow" id="s-new" open>
+      <summary><span class="tag">once</span><span class="ttl">New Windows computer</span><span class="when">No copy of the workspace yet. About 10 minutes.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Install Git and Node.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>winget install --id Git.Git -e</code><button type="button">copy</button></div>
+          <div class="cmd"><span class="where">ps</span><code>winget install --id OpenJS.NodeJS.LTS -e</code><button type="button">copy</button></div>
+          <p class="why">Close PowerShell and open it again afterwards.</p></div></li>
+        <li><div><p><b>Download the workspace.</b> A GitHub sign-in window opens the first time.</p>
+          <div class="cmd"><span class="where">ps</span><code>git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Run the installer.</b> It installs the rest and connects every AI tool.</p>
+          <div class="cmd"><span class="where">ps</span><code>powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"</code><button type="button">copy</button></div>
+          <p class="why">It ends with a table. Missing tools are listed with the command to install them.</p></div></li>
+        <li><div><p><b>Install the slop checker.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>npm i -g aislop@0.18.1</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Open a new PowerShell window</b>, then fill in your keys in <code>~/ai/local/secrets.env</code>. This file never leaves the computer.</p></div></li>
+        <li><div><p><b>Optional:</b> list only the tools you use in <code>~/ai/local/machine.jsonc</code>, for example <code>"harnesses": ["claude", "codex"]</code>. Then run:</p>
+          <div class="cmd"><span class="where">ps</span><code>ai sync</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Check it worked.</b> Every tool you use should say <b>yes</b>.</p>
+          <div class="cmd"><span class="where">ps</span><code>ai verify</code><button type="button">copy</button></div></div></li>
+      </ol>
+      <div class="note"><p><b>Mac or Linux:</b> install git and Node 22+ (Mac: <code>brew install git node</code>), then <code>git clone ... ~/ai</code>, <code>bash ~/ai/bootstrap/install.sh</code> and <code>npm i -g aislop@0.18.1</code>.</p></div>
+      </div>
+    </details>
+
+    <details class="flow" id="s-existing">
+      <summary><span class="tag">once</span><span class="ttl">Computer that already has a copy somewhere else</span><span class="when">For example <code>C:\personal\ai_work_setup</code>.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Link it to <code>~/ai</code></b>, where everything expects it. Nothing is moved or copied.</p>
+          <div class="cmd"><span class="where">ps</span><code>New-Item -ItemType Junction -Path "$HOME\ai" -Target "C:\path\to\your\copy"</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>If git says "dubious ownership"</b>, trust both paths (put your own paths in):</p>
+          <div class="cmd"><span class="where">ps</span><code>git config --global --add safe.directory C:/path/to/your/copy</code><button type="button">copy</button></div>
+          <div class="cmd"><span class="where">ps</span><code>git config --global --add safe.directory C:/Users/YOU/ai</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Update it, then run the installer</b> (steps 3 to 7 of the card above).</p>
+          <div class="cmd"><span class="where">ps</span><code>git -C "$HOME\ai" pull --ff-only</code><button type="button">copy</button></div></div></li>
+      </ol></div>
+    </details>
+
+    <details class="flow" id="s-update">
+      <summary><span class="tag">often</span><span class="ttl">Keep a computer up to date</span><span class="when">After anything changed in the workspace on another computer.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Get the latest version.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>git -C "$HOME\ai" pull --ff-only</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Apply it to your tools.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>ai sync</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Start a new AI session.</b> Tools read their settings when a session starts.</p></div></li>
+      </ol></div>
+    </details>
+
+  </div>
+</section>
+
+<section id="project" aria-labelledby="project-h">
+  <h2 id="project-h"><span class="num">04</span>Use it in a project</h2>
+  <p class="sub">Once per code repository. This puts the rules inside the repo so every tool, teammate and cloud agent sees them.</p>
+  <div class="flows">
+    <details class="flow" id="p-attach" open>
+      <summary><span class="tag">once</span><span class="ttl">Connect a repository</span><span class="when">Pick the profile that matches the project (see <a href="#ref">Reference &rarr; Profiles</a>).</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Go to the project folder and connect it.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>cd C:\path\to\project</code><button type="button">copy</button></div>
+          <div class="cmd"><span class="where">ps</span><code>ai init --profile python-api</code><button type="button">copy</button></div>
+          <p class="why">Existing CLAUDE.md or .cursorrules files are imported, not lost.</p></div></li>
+        <li><div><p><b>Describe the project</b> in <code>ai/rulesync/rules/project.md</code>: what it is, and how to run, test and lint it.</p></div></li>
+        <li><div><p><b>Regenerate the tool files.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>ai regen</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Commit everything.</b> New projects also get a slop check that runs on every pull request.</p>
+          <div class="cmd"><span class="where">ps</span><code>git add -A; git commit -m "chore: attach ai workspace"</code><button type="button">copy</button></div></div></li>
+      </ol></div>
+    </details>
+    <details class="flow" id="p-refresh">
+      <summary><span class="tag">sometimes</span><span class="ttl">Bring workspace changes into a project</span><span class="when">Projects never change by themselves. You decide when.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>In the project folder:</b></p>
+          <div class="cmd"><span class="where">ps</span><code>ai regen</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Look at the changes, then commit them.</b> To also refresh the profile's extra rules, use <code>ai regen --refresh-profile</code>.</p></div></li>
+      </ol></div>
+    </details>
+  </div>
+</section>
+
+<section id="work" aria-labelledby="work-h">
+  <h2 id="work-h"><span class="num">05</span>Everyday workflows</h2>
+  <p class="sub">You type these in the <b>AI chat</b>, not in PowerShell. Purple labels mean chat; orange means PowerShell.</p>
+  <div class="flows">
+
+    <details class="flow" id="w-feature" open>
+      <summary><span class="tag">/shape &rarr; /ship</span><span class="ttl">Build a new feature</span><span class="when">Anything bigger than a quick fix. Each step adds to one design document, so nothing is decided twice.</span></summary>
+      <div class="inner">
+        <div class="ladder"><span>/shape</span><i>&rarr;</i><span>/design</span><i>&rarr;</i><span>/plan</span><i>&rarr;</i><span>/build</span><i>&rarr;</i><span>/review</span><i>&rarr;</i><span>/ship</span></div>
+        <ol class="steps">
+          <li><div><p><b>Shape the idea.</b> Who has the problem, what "done" means, and what you are <i>not</i> building.</p>
+            <div class="cmd chat"><span class="where">chat</span><code>/shape a page where users export their data as CSV</code><button type="button">copy</button></div></div></li>
+          <li><div><p><b>Design it.</b> The main pieces, how data flows, and the real alternatives.</p>
+            <div class="cmd chat"><span class="where">chat</span><code>/design</code><button type="button">copy</button></div></div></li>
+          <li><div><p><b>Plan it.</b> Exact files, failure cases, and small tasks that can each be checked.</p>
+            <div class="cmd chat"><span class="where">chat</span><code>/plan</code><button type="button">copy</button></div></div></li>
+          <li><div><p><b>Build it.</b> One task at a time, tests alongside, a commit per task.</p>
+            <div class="cmd chat"><span class="where">chat</span><code>/build</code><button type="button">copy</button></div></div></li>
+          <li><div><p><b>Review it.</b> Ranked findings with file and line.</p>
+            <div class="cmd chat"><span class="where">chat</span><code>/review</code><button type="button">copy</button></div></div></li>
+          <li><div><p><b>Ship it.</b> Final checks, clean commits, and the pull request text.</p>
+            <div class="cmd chat"><span class="where">chat</span><code>/ship</code><button type="button">copy</button></div></div></li>
+        </ol>
+        <div class="note"><p>The design document lives at <code>docs/design/&lt;feature&gt;.md</code> in the project. Any tool on any computer can pick up at any step.</p></div>
+      </div>
+    </details>
+
+    <details class="flow" id="w-small">
+      <summary><span class="tag">just ask</span><span class="ttl">Make a small change</span><span class="when">One or two files, clear goal.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Say exactly what you want</b>, in plain words.</p>
+          <div class="cmd chat"><span class="where">chat</span><code>Rename the total function to order_total in orders.py</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>The AI changes only what you asked</b>, runs the checks, and reports. The always-on rules make it do this.</p></div></li>
+        <li><div><p><b>If it touches more than 2 or 3 files</b>, ask for a plan first:</p>
+          <div class="cmd chat"><span class="where">chat</span><code>/plan</code><button type="button">copy</button></div></div></li>
+      </ol></div>
+    </details>
+
+    <details class="flow" id="w-bug">
+      <summary><span class="tag">describe it</span><span class="ttl">Fix a bug</span><span class="when">Something fails, errors, or behaves wrong.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Paste the error</b> and say what you expected.</p>
+          <div class="cmd chat"><span class="where">chat</span><code>Login fails with 500 after the last deploy. Here is the error: ...</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>The debugging skill takes over:</b> reproduce, guess causes, narrow down, fix the cause, add a test that would have caught it.</p></div></li>
+        <li><div><p><b>You get</b> the cause, the fix, and the new test. No random changes until the cause is found.</p></div></li>
+      </ol></div>
+    </details>
+
+    <details class="flow" id="w-review">
+      <summary><span class="tag">/review</span><span class="ttl">Review code</span><span class="when">Before you commit or merge.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Review what you changed:</b></p>
+          <div class="cmd chat"><span class="where">chat</span><code>/review</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>For risky changes, ask for a specialist:</b></p>
+          <div class="cmd chat"><span class="where">chat</span><code>Have the security-reviewer agent check this branch</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Read the findings</b>, most serious first. Each has a file, a line and a concrete problem. Ask it to fix the ones you agree with.</p></div></li>
+      </ol></div>
+    </details>
+
+    <details class="flow" id="w-decide">
+      <summary><span class="tag">/council</span><span class="ttl">Make a hard decision</span><span class="when">Expensive to undo: architecture, build vs buy, a contested plan.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>State the decision and the options.</b></p>
+          <div class="cmd chat"><span class="where">chat</span><code>/council Postgres or DynamoDB for the events store?</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Three to five agents with opposite goals answer separately</b>, without seeing each other's answers. Always the architect and the skeptic, plus others that fit (product-shaper, operator, a specialist).</p></div></li>
+        <li><div><p><b>You get where they actually disagree</b>, not an average. You make the call.</p></div></li>
+      </ol></div>
+    </details>
+
+    <details class="flow" id="w-switch">
+      <summary><span class="tag">/handoff &rarr; /resume</span><span class="ttl">Stop, or switch tool or computer</span><span class="when">End of day, out of credits, moving from Claude to Codex, or to another PC.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>In the tool you are leaving:</b> write down where things stand.</p>
+          <div class="cmd chat"><span class="where">chat</span><code>/handoff</code><button type="button">copy</button></div>
+          <p class="why">It writes <code>HANDOFF.md</code>: goal, status, decisions, what failed, next steps, how to verify. Then it commits it, and pushes if the project has a remote.</p></div></li>
+        <li><div><p><b>On the other computer</b> (skip on the same one):</p>
+          <div class="cmd"><span class="where">ps</span><code>git pull</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>In the new tool:</b> pick up where you left off.</p>
+          <div class="cmd chat"><span class="where">chat</span><code>/resume</code><button type="button">copy</button></div>
+          <p class="why">It checks the note still matches the code, runs the checks, and proposes the next step. Then it waits for your go-ahead.</p></div></li>
+      </ol>
+      <div class="note"><p>If you forget, a reminder appears when you stop with unsaved changes and an old <code>HANDOFF.md</code>.</p></div>
+      </div>
+    </details>
+
+    <details class="flow" id="w-end">
+      <summary><span class="tag">/learn-style</span><span class="ttl">End of a long session</span><span class="when">Two minutes that make every future session better.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Let it learn from your corrections:</b></p>
+          <div class="cmd chat"><span class="where">chat</span><code>/learn-style</code><button type="button">copy</button></div>
+          <p class="why">Full details in <a href="#style">Teach it your style</a>.</p></div></li>
+        <li><div><p><b>If you corrected how it <i>works</i></b> (not how code looks), save that too:</p>
+          <div class="cmd chat"><span class="where">chat</span><code>/remember always show me the plan before editing more than three files</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>If you are stopping with work in progress:</b></p>
+          <div class="cmd chat"><span class="where">chat</span><code>/handoff</code><button type="button">copy</button></div></div></li>
+      </ol></div>
+    </details>
+
+  </div>
+</section>
+
+<section id="guards" aria-labelledby="guards-h">
+  <h2 id="guards-h"><span class="num">06</span>Guards that run by themselves</h2>
+  <p class="sub">Nothing to type. Here is what each one does and what you will see.</p>
+  <div class="guards">
+    <div class="guard"><div class="k">always on</div><h3>Surgical changes</h3>
+      <p>The AI may change only lines your request needs. It must not "tidy up" nearby code, and must remove only what its own change left unused.</p>
+      <p class="see">You see: smaller, focused diffs.</p></div>
+    <div class="guard"><div class="k">after every edit</div><h3>Slop check</h3>
+      <p>aislop scans the lines the AI just changed: comments that repeat the code, empty <code>catch</code> blocks, <code>as any</code>, duplicate imports, and more.</p>
+      <p class="see">You see: <code>aislop: 2 finding(s) on lines you just changed</code>. The AI fixes them or explains why a finding is wrong.</p></div>
+    <div class="guard"><div class="k">every pull request</div><h3>Slop check in CI</h3>
+      <p>GitHub scores the files a pull request changes. Old code does not block new work.</p>
+      <p class="see">You see: a pass or fail check on the PR.</p></div>
+    <div class="guard"><div class="k">before shell commands</div><h3>Danger guard</h3>
+      <p>Blocks commands that destroy work: force push, <code>git reset --hard</code>, deleting home folders, <code>terraform destroy</code>, and similar.</p>
+      <p class="see">You see: "Blocked by workspace guard". The AI must ask you first.</p></div>
+    <div class="guard"><div class="k">when the AI stops</div><h3>Handoff reminder</h3>
+      <p>If there are unsaved changes and <code>HANDOFF.md</code> is older than them, it suggests running <code>/handoff</code>.</p>
+      <p class="see">You see: a one-line reminder. It never blocks.</p></div>
+    <div class="guard"><div class="k">always on</div><h3>Evidence before claims</h3>
+      <p>The AI may not say "works", "passes" or "fixed" unless it ran the check in this session and read the result.</p>
+      <p class="see">You see: the exact command it ran and its output.</p></div>
+  </div>
+  <div class="warn"><p>The slop check needs <code>npm i -g aislop@0.18.1</code> on that computer. Without it, the check quietly does nothing. Copilot skips the slop check and the danger guard; it only runs the handoff reminder.</p></div>
+</section>
+
+<section id="style" aria-labelledby="style-h">
+  <h2 id="style-h"><span class="num">07</span>Teach it your coding style</h2>
+  <p class="sub">The AI learns from what you actually change, not from guesses. Every rule needs your yes.</p>
+  <div class="loop">
+    <div><b>1. You code together</b>The AI writes, you correct.</div>
+    <div><b>2. Run /learn-style</b>At the end of the session.</div>
+    <div><b>3. It finds patterns</b>Only ones seen 2+ times.</div>
+    <div><b>4. You approve</b>Up to 5 proposals, with proof.</div>
+    <div><b>5. Every tool follows it</b>After sync, on every PC.</div>
+  </div>
+  <div class="flows">
+    <details class="flow" id="st-run" open>
+      <summary><span class="tag">/learn-style</span><span class="ttl">Run it</span><span class="when">At the end of a session where you made corrections.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Start it.</b> In tools without slash commands, just ask "learn my coding style from this session".</p>
+          <div class="cmd chat"><span class="where">chat</span><code>/learn-style</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Read the proposals.</b> Each shows the rule, the evidence (file and line, or commit), and where it will be saved.</p></div></li>
+        <li><div><p><b>Say which to keep.</b> It writes only those, then shows you the change.</p></div></li>
+        <li><div><p><b>Save and share it</b> so every tool and computer gets it:</p>
+          <div class="cmd"><span class="where">ps</span><code>ai sync</code><button type="button">copy</button></div>
+          <div class="cmd"><span class="where">ps</span><code>git -C "$HOME\ai" add -A; git -C "$HOME\ai" commit -m "feat: learned style rules"; git -C "$HOME\ai" push</code><button type="button">copy</button></div></div></li>
+      </ol></div>
+    </details>
+  </div>
+
+  <h3 style="margin-top:22px">Where it learns from</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Your correction</th><th>Seen?</th><th>Tip</th></tr></thead>
+    <tbody>
+      <tr><td>Your own commit after the AI's</td><td>Yes, best</td><td>Normal workflow. Survives across sessions and PCs.</td></tr>
+      <tr><td>Edits you have not committed</td><td>Yes</td><td>Run <code>/learn-style</code> before committing them.</td></tr>
+      <tr><td>Saying it in the chat</td><td>Yes</td><td>"Never use print, use the logger" counts.</td></tr>
+      <tr><td>Amending the AI's commit</td><td>No</td><td>Before and after merge into one. Commit separately.</td></tr>
+      <tr><td>Squash-merged pull request</td><td>No</td><td>Run it on the branch before merging.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin-top:22px">Where each lesson goes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Kind of pattern</th><th>Saved as</th></tr></thead>
+    <tbody>
+      <tr><td>Mechanical</td><td>An automatic check (lint or slop rule). Example: "no <code>print()</code>".</td></tr>
+      <tr><td>One language</td><td>A line in <code>library/rules/stack/&lt;language&gt;.md</code>. Loads only for that language.</td></tr>
+      <tr><td>All languages</td><td>A line in <code>core/rules/30-quality.md</code>.</td></tr>
+      <tr><td>One project</td><td>A line in that project's <code>ai/rulesync/rules/project.md</code>.</td></tr>
+      <tr><td>How you work</td><td>Not code style. Use <code>/remember</code> instead.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="good"><p><b>Best habit:</b> let the AI commit, fix what you dislike in your own commit, and say why in one line (<code>fix: use logger, not print</code>).</p></div>
+</section>
+
+<section id="grow" aria-labelledby="grow-h">
+  <h2 id="grow-h"><span class="num">08</span>Add your own skill, rule, agent or command</h2>
+  <p class="sub">You can also just ask the AI: "add a skill for X to the workspace". It follows these same steps.</p>
+  <div class="flows">
+    <details class="flow" id="g-add" open>
+      <summary><span class="tag">ai add</span><span class="ttl">Add something new</span><span class="when">Run these in <code>~/ai</code>.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Check it does not exist already.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>ai list</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Create the file in the right place.</b> Swap <code>skill</code> for <code>rule</code>, <code>agent</code>, <code>command</code> or <code>mcp</code>.</p>
+          <div class="cmd"><span class="where">ps</span><code>ai add skill my-skill --desc "What it does and when to use it"</code><button type="button">copy</button></div>
+          <p class="why">Add <code>--library</code> to make it opt-in per project instead of always on.</p></div></li>
+        <li><div><p><b>Fill in the TODO parts</b> of the new file.</p></div></li>
+        <li><div><p><b>For a skill, add a test</b> in <code>evals/&lt;name&gt;.eval.yaml</code> and check it (free):</p>
+          <div class="cmd"><span class="where">ps</span><code>uvx --from caliper-eval==0.19.1 caliper validate evals/my-skill.eval.yaml</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Check, apply, share.</b></p>
+          <div class="cmd"><span class="where">ps</span><code>ai validate</code><button type="button">copy</button></div>
+          <div class="cmd"><span class="where">ps</span><code>ai sync</code><button type="button">copy</button></div>
+          <div class="cmd"><span class="where">ps</span><code>git add -A; git commit -m "feat: add my-skill"; git push</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Other computers:</b> <a href="#s-update">pull and sync</a>. <b>Projects:</b> <a href="#p-refresh">ai regen</a>.</p></div></li>
+      </ol></div>
+    </details>
+    <details class="flow" id="g-eval">
+      <summary><span class="tag">caliper</span><span class="ttl">Prove a skill actually helps</span><span class="when">Optional. Costs AI credits each run.</span></summary>
+      <div class="inner"><ol class="steps">
+        <li><div><p><b>Run without the skill</b> to get a baseline:</p>
+          <div class="cmd"><span class="where">ps</span><code>uvx --from caliper-eval==0.19.1 caliper run evals/learn-style.eval.yaml --k 3 --ablate learn-style</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Run with it:</b></p>
+          <div class="cmd"><span class="where">ps</span><code>uvx --from caliper-eval==0.19.1 caliper run evals/learn-style.eval.yaml --k 3</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Compare.</b> Same score both ways means the skill is not earning its place. "Not picked" means its description needs work.</p></div></li>
+      </ol></div>
+    </details>
+  </div>
+</section>
+
+<section id="ref" aria-labelledby="ref-h">
+  <h2 id="ref-h"><span class="num">09</span>Reference: everything that exists</h2>
+  <p class="sub"><span class="pill lib">library</span> items are opt-in per project, through a profile. Everything else is always available.</p>
+  <div class="reftabs" role="tablist" aria-label="Reference lists">
+    <button type="button" role="tab" aria-selected="true" data-pane="r-cmd">Chat commands</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="r-skill">Skills</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="r-agent">Agents</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="r-engine">ai commands</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="r-prof">Profiles</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="r-mcp">Connections</button>
+    <button type="button" role="tab" aria-selected="false" data-pane="r-files">Files</button>
+  </div>
+
+  <div class="refpane tbl" id="r-cmd" role="tabpanel"><table>
+    <thead><tr><th>Type in chat</th><th>What it does</th></tr></thead><tbody>
+    <tr><td>/shape</td><td>Turn an idea into a one-page brief: problem, who, done, and what is out of scope.</td></tr>
+    <tr><td>/design</td><td>High-level design: pieces, data flow, alternatives.</td></tr>
+    <tr><td>/plan</td><td>Detailed plan: files, failure cases, ordered checkable tasks.</td></tr>
+    <tr><td>/build</td><td>Build the planned tasks in order, checking each.</td></tr>
+    <tr><td>/review</td><td>Review your changes, a branch or a PR. Ranked findings.</td></tr>
+    <tr><td>/ship</td><td>Final checks, tidy commits, pull request description.</td></tr>
+    <tr><td>/council</td><td>Opposing expert views on one hard decision.</td></tr>
+    <tr><td>/handoff</td><td>Write and commit <code>HANDOFF.md</code> before stopping or switching.</td></tr>
+    <tr><td>/resume</td><td>Read <code>HANDOFF.md</code>, check it, propose the next step.</td></tr>
+    <tr><td>/remember</td><td>Save a preference about how you want the AI to work.</td></tr>
+    <tr><td>/learn-style</td><td>Learn coding-style rules from your corrections.</td></tr>
+  </tbody></table></div>
+
+  <div class="refpane tbl" id="r-skill" role="tabpanel" hidden><table>
+    <thead><tr><th>Skill</th><th>Used when</th></tr></thead><tbody>
+    <tr><td>feature-ladder</td><td>Starting anything new: the four steps behind /shape to /build.</td></tr>
+    <tr><td>planning</td><td>A task touches several files or the scope is unclear.</td></tr>
+    <tr><td>systematic-debugging</td><td>Something fails. Finds the cause before changing code.</td></tr>
+    <tr><td>code-review</td><td>Reviewing a diff, branch or PR.</td></tr>
+    <tr><td>council</td><td>A decision that is expensive to undo.</td></tr>
+    <tr><td>handoff</td><td>Stopping, switching, or resuming.</td></tr>
+    <tr><td>learn-style</td><td>End of a session: learn your style.</td></tr>
+    <tr><td>writing-skills</td><td>Adding or changing workspace content.</td></tr>
+    <tr><td>db-migration <span class="pill lib">library</span></td><td>Changing database tables safely, with rollback.</td></tr>
+  </tbody></table></div>
+
+  <div class="refpane tbl" id="r-agent" role="tabpanel" hidden><table>
+    <thead><tr><th>Agent</th><th>Ask it to</th></tr></thead><tbody>
+    <tr><td>product-shaper</td><td>Challenge an idea: who needs it, what to cut. Read-only.</td></tr>
+    <tr><td>architect</td><td>Design components and data flow with honest trade-offs. Read-only.</td></tr>
+    <tr><td>skeptic</td><td>Attack a plan: hidden assumptions, failure modes, simpler options. Read-only.</td></tr>
+    <tr><td>researcher</td><td>Find where and how something works in a codebase. Read-only.</td></tr>
+    <tr><td>reviewer</td><td>Review code for correctness, tests and clarity. Read-only.</td></tr>
+    <tr><td>security-reviewer</td><td>Check for injection, leaked secrets, auth gaps, risky dependencies.</td></tr>
+    <tr><td>test-writer</td><td>Write tests only, never production code.</td></tr>
+    <tr><td>docs-writer</td><td>Write documentation from what the code says. Docs only.</td></tr>
+    <tr><td>api-designer <span class="pill lib">library</span></td><td>Design or review API shapes, errors, versioning.</td></tr>
+    <tr><td>dba <span class="pill lib">library</span></td><td>Review schema, migrations, query speed.</td></tr>
+    <tr><td>frontend-specialist <span class="pill lib">library</span></td><td>Review UI structure, state, accessibility.</td></tr>
+    <tr><td>infra-reviewer <span class="pill lib">library</span></td><td>Check Terraform, Kubernetes, Docker, CI before applying.</td></tr>
+    <tr><td>perf-profiler <span class="pill lib">library</span></td><td>Measure first, find the real slowdown.</td></tr>
+  </tbody></table></div>
+
+  <div class="refpane tbl" id="r-engine" role="tabpanel" hidden><table>
+    <thead><tr><th>Type in PowerShell</th><th>What it does</th></tr></thead><tbody>
+    <tr><td>ai sync</td><td>Apply the workspace to every AI tool on this computer.</td></tr>
+    <tr><td>ai verify</td><td>Show what each tool can see. "yes" is good.</td></tr>
+    <tr><td>ai validate</td><td>Check the workspace for mistakes and leaked secrets.</td></tr>
+    <tr><td>ai list</td><td>List everything in the workspace.</td></tr>
+    <tr><td>ai add &lt;kind&gt; &lt;name&gt;</td><td>Create a new rule, skill, agent, command, MCP or profile.</td></tr>
+    <tr><td>ai wire &lt;profile&gt;</td><td>Add existing library items to a profile.</td></tr>
+    <tr><td>ai import-mcp &lt;file&gt;</td><td>Turn a vendor's MCP snippet into a safe library entry.</td></tr>
+    <tr><td>ai init --profile &lt;p&gt;</td><td>Connect a project (run inside it).</td></tr>
+    <tr><td>ai regen</td><td>Update a project's tool files. <code>--check</code> only reports differences.</td></tr>
+  </tbody></table></div>
+
+  <div class="refpane tbl" id="r-prof" role="tabpanel" hidden><table>
+    <thead><tr><th>Profile</th><th>For projects that are</th></tr></thead><tbody>
+    <tr><td>base</td><td>Anything. Core rules only.</td></tr>
+    <tr><td>python-api</td><td>Python backend (FastAPI, Django, Flask) with SQL.</td></tr>
+    <tr><td>python-web</td><td>Python backend plus TypeScript/React frontend.</td></tr>
+    <tr><td>fullstack-ts</td><td>Node/TypeScript backend plus React plus SQL.</td></tr>
+    <tr><td>react-app</td><td>TypeScript and React frontend.</td></tr>
+    <tr><td>data-ml</td><td>Python data or machine learning work.</td></tr>
+    <tr><td>infra-terraform</td><td>Terraform, Kubernetes, cloud infrastructure.</td></tr>
+  </tbody></table></div>
+
+  <div class="refpane tbl" id="r-mcp" role="tabpanel" hidden><table>
+    <thead><tr><th>Connection</th><th>Lets the AI</th></tr></thead><tbody>
+    <tr><td>github</td><td>Read and work with GitHub issues and pull requests.</td></tr>
+    <tr><td>context7</td><td>Look up current library documentation.</td></tr>
+    <tr><td>postgres <span class="pill lib">library</span></td><td>Query a Postgres database.</td></tr>
+    <tr><td>playwright <span class="pill lib">library</span></td><td>Drive a browser for testing.</td></tr>
+    <tr><td>chrome-devtools <span class="pill lib">library</span></td><td>Inspect pages in Chrome.</td></tr>
+    <tr><td>filesystem <span class="pill lib">library</span></td><td>Use folders outside the project that you name, like a shared notes folder.</td></tr>
+    <tr><td>sentry <span class="pill lib">library</span></td><td>Look up production errors and their stack traces.</td></tr>
+  </tbody></table></div>
+
+  <div class="refpane tbl" id="r-files" role="tabpanel" hidden><table>
+    <thead><tr><th>File or folder</th><th>What it is</th></tr></thead><tbody>
+    <tr><td>~/ai/core/</td><td>Always-on rules, skills, agents, commands and hooks.</td></tr>
+    <tr><td>~/ai/library/</td><td>Opt-in items, added to projects through profiles.</td></tr>
+    <tr><td>~/ai/profiles/</td><td>Project bundles.</td></tr>
+    <tr><td>~/ai/evals/</td><td>Tests that prove skills work.</td></tr>
+    <tr><td>~/ai/local/</td><td>This computer only: secrets, which tools to sync. Never committed.</td></tr>
+    <tr><td>~/ai/core/rules/05-preferences.md</td><td>Your saved preferences from <code>/remember</code>.</td></tr>
+    <tr><td>&lt;project&gt;/HANDOFF.md</td><td>Where work stands, for the next tool or session.</td></tr>
+    <tr><td>&lt;project&gt;/ai/rulesync/rules/project.md</td><td>Rules for one project.</td></tr>
+    <tr><td>&lt;project&gt;/docs/design/</td><td>Feature design documents from /shape to /build.</td></tr>
+  </tbody></table></div>
+</section>
+
+<section id="trouble" aria-labelledby="trouble-h">
+  <h2 id="trouble-h"><span class="num">10</span>When something goes wrong</h2>
+  <p class="sub">Click a problem to see the fix.</p>
+  <div class="trouble">
+    <details><summary>The AI ignores a rule I just added</summary><div class="fix"><p>Run <code>ai sync</code>, then start a <b>new</b> session. Tools read settings at start. In a project, also run <code>ai regen</code> and commit.</p></div></details>
+    <details><summary>The slop check never shows anything</summary><div class="fix"><p>Install it: <code>npm i -g aislop@0.18.1</code>. Then check <code>powershell -NoProfile -Command "where.exe aislop"</code> finds it, and start a new session.</p></div></details>
+    <details><summary><code>fatal: detected dubious ownership</code></summary><div class="fix"><p>The folder was created as administrator. Trust it: <code>git config --global --add safe.directory C:/path/to/folder</code>.</p></div></details>
+    <details><summary><code>destination path ... already exists</code> when cloning</summary><div class="fix"><p>The workspace is already there. Skip cloning and <a href="#s-update">update it</a> instead.</p></div></details>
+    <details><summary><code>git -C ~/ai</code> says "No such file or directory"</summary><div class="fix"><p>PowerShell does not expand <code>~</code> for git. Use <code>"$HOME\ai"</code>.</p></div></details>
+    <details><summary>The installer stops at Node, the profile, or <code>ai sync</code></summary><div class="fix"><p>These were fixed on 2026-10-24. Run <code>git -C "$HOME\ai" pull --ff-only</code>, open a new PowerShell, and run the installer again.</p></div></details>
+    <details><summary><code>Node &gt;= 22 required</code></summary><div class="fix"><p>Install it system-wide: <code>winget install --id OpenJS.NodeJS.LTS -e</code>, then reopen PowerShell.</p></div></details>
+    <details><summary>"Blocked by workspace guard"</summary><div class="fix"><p>The AI tried something destructive. It must explain and ask you. Only say yes if you are sure.</p></div></details>
+    <details><summary>Errors after pasting into PowerShell</summary><div class="fix"><p>Copy only the command, not the <code>PS C:\&gt;</code> prompt in front. Use the copy buttons on this page.</p></div></details>
+    <details><summary>I edited a generated file and my change vanished</summary><div class="fix"><p>Generated files are overwritten by every sync. Make the change in <code>~/ai</code> instead.</p></div></details>
+  </div>
+</section>
+
+<footer>
+  <p>Source of truth: <code>~/ai</code> (GitHub <code>JARGEES/ai_work_setup</code>). See also <a href="Start-Here.html">Start Here</a> and <a href="Agentic-Workspace-Atlas.html">the Atlas</a>. Updated 2026-10-24.</p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  // copy buttons
+  document.querySelectorAll(".cmd button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var text = b.parentElement.querySelector("code").textContent;
+      var done = function () { b.textContent = "copied"; b.classList.add("done"); setTimeout(function () { b.textContent = "copy"; b.classList.remove("done"); }, 1400); };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); }); }
+      else { fallback(text); done(); }
+    });
+  });
+  function fallback(text) {
+    var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ } t.remove();
+  }
+
+  // open a card when a link points at it
+  function openTarget() {
+    var el = location.hash && document.querySelector(location.hash);
+    if (el && el.tagName === "DETAILS") el.open = true;
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+
+  // reference tabs
+  var tabs = document.querySelectorAll(".reftabs button");
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () {
+      tabs.forEach(function (x) { x.setAttribute("aria-selected", x === t ? "true" : "false"); });
+      document.querySelectorAll(".refpane").forEach(function (p) { p.hidden = p.id !== t.dataset.pane; });
+    });
+  });
+
+  // theme toggle, remembered per browser
+  var root = document.documentElement, key = "ug-theme";
+  try { var saved = localStorage.getItem(key); if (saved) root.dataset.theme = saved; } catch (e) { /* storage blocked */ }
+  document.getElementById("theme").addEventListener("click", function () {
+    var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem(key, root.dataset.theme); } catch (e) { /* storage blocked */ }
+  });
+
+  // highlight the current section in the top bar
+  var links = document.querySelectorAll(".bar a");
+  var obs = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id); });
+    });
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll("header[id], section[id]").forEach(function (s) { obs.observe(s); });
+})();
+</script>
+</body>
+</html>
