@@ -1,6 +1,6 @@
-# New-machine bootstrap (Windows). Run from anywhere:
-#   irm https://raw.githubusercontent.com/JARGEES/ai_work_setup/main/bootstrap/install.ps1 | iex
-# or, if the repo is already cloned:  ~/ai/bootstrap/install.ps1
+# New-machine bootstrap (Windows). The repo is private, so clone it first, then run this from the clone:
+#   git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"
+#   powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"
 #
 # What it does: ensures git + Node 22 (via fnm) + rulesync, clones or updates ~/ai, creates local/
 # files, runs `ai sync`, prints which harness CLIs are missing and how to install them, then `ai verify`.
@@ -26,6 +26,8 @@ if ($LASTEXITCODE -ne 0) { throw "fnm install 22 failed (exit $LASTEXITCODE)" }
 fnm default 22 | Out-Null
 fnm use 22 | Out-Null
 node --version
+# A fresh Windows account has no profile folder yet, and Add-Content will not create it.
+New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
 if (-not (Select-String -InputObject (Get-Content $PROFILE -ErrorAction SilentlyContinue | Out-String) -Pattern "fnm env" -Quiet)) {
   Add-Content $PROFILE "`n# fnm (Node version manager)`nfnm env --use-on-cd --shell power-shell | Out-String | Invoke-Expression"
   Write-Host "added fnm to $PROFILE"
