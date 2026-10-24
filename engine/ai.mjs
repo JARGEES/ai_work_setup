@@ -55,6 +55,7 @@ const die = (msg) => { console.error(c.red("error: ") + msg); process.exit(1); }
 // small utils
 // ---------------------------------------------------------------------------------------------
 function stripJsonc(text) {
+  text = text.replace(/^\uFEFF/, ""); // Windows PowerShell 5.1 and Notepad write a UTF-8 BOM
   let out = "", i = 0, inStr = false, q = "";
   while (i < text.length) {
     const ch = text[i], nx = text[i + 1];
