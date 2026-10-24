@@ -20,7 +20,9 @@ git --version
 Step "Node >= 22 (fnm)"
 if (-not (Has fnm)) { winget install --id Schniz.fnm -e --silent; $env:PATH = [Environment]::GetEnvironmentVariable("PATH","Machine") + ";" + [Environment]::GetEnvironmentVariable("PATH","User") }
 fnm env --use-on-cd --shell power-shell | Out-String | Invoke-Expression
-fnm install 22 2>$null | Out-Null
+# Windows PowerShell 5.1 turns redirected native stderr into a terminating error under "Stop", and fnm warns on stderr (e.g. "already installed"), so redirect inside a Continue scope.
+& { $ErrorActionPreference = "Continue"; fnm install 22 2>&1 | Out-Null }
+if ($LASTEXITCODE -ne 0) { throw "fnm install 22 failed (exit $LASTEXITCODE)" }
 fnm default 22 | Out-Null
 fnm use 22 | Out-Null
 node --version
