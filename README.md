@@ -8,14 +8,20 @@ The engine generates each tool's native files - globally (your home directory) a
 
 ## 5-minute start (new machine)
 
+The repo is private, so raw download links return 404: clone first (git prompts for GitHub sign-in), then run the installer from the clone.
+
 ```powershell
 # Windows
-irm https://raw.githubusercontent.com/JARGEES/ai_work_setup/main/bootstrap/install.ps1 | iex
+git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"
+powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"
 ```
 ```bash
 # macOS / Linux / WSL
-curl -fsSL https://raw.githubusercontent.com/JARGEES/ai_work_setup/main/bootstrap/install.sh | AI_REPO=https://github.com/JARGEES/ai_work_setup.git bash
+git clone https://github.com/JARGEES/ai_work_setup.git ~/ai
+bash ~/ai/bootstrap/install.sh
 ```
+Already cloned somewhere else? Link it to `~/ai` instead of cloning again (Windows: `New-Item -ItemType Junction -Path "$HOME\ai" -Target <clone>`), since the profile lines and skills expect that path.
+
 Then fill `local/secrets.env`, open a new shell, and `ai verify`.
 
 Already cloned? `./ai.ps1 sync` (Windows) or `./ai.sh sync`. Bootstrap adds an `ai` alias.
