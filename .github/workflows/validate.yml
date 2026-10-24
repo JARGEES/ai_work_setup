@@ -13,8 +13,13 @@ jobs:
         with:
           node-version: 22
       - run: npm install -g rulesync
+      - run: npm install -g aislop@0.18.1
       - name: guard hook tests
         run: node core/hooks/pre-tool-guard.test.mjs
+      - name: slop hook tests
+        run: node core/hooks/aislop-check.test.mjs
+        env:
+          AISLOP_NO_TELEMETRY: "1"
       - name: validate canonical tree
         run: node engine/ai.mjs validate
       - name: global generate into a scratch HOME
@@ -28,5 +33,23 @@ jobs:
             n=$(basename "$p" .jsonc); d=/tmp/proj-$n; mkdir -p "$d" && git -C "$d" init -q
             node engine/ai.mjs init "$d" --profile "$n" >/dev/null
             test -f "$d/AGENTS.md" && test -f "$d/CLAUDE.md" && test -f "$d/.cursor/rules/00-identity.mdc"
+            test -f "$d/.github/workflows/aislop.yml" && test -f "$d/.aislop/config.yml"
             echo "ok: $n"
           done
+  # Slop gate on this repo's own code: only the files a PR changes, so existing debt
+  # (the engine scores 69 against aislop's default bar of 70) does not block unrelated PRs.
+  slop-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes aislop@0.18.1 ci --changes --base "origin/${{ github.base_ref }}"
+        env:
+          AISLOP_NO_TELEMETRY: "1"

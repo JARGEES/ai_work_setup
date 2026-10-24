@@ -8,6 +8,11 @@
     "preToolUse": [
       { "matcher": "Bash", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\"" }
     ],
+    // After a file edit, report aislop findings on the changed lines. Exit 2 = feedback to the agent.
+    // No-op on machines without aislop installed.
+    "postToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "command": "node \"{{HOOKS_DIR}}/aislop-check.mjs\"" }
+    ],
     // When the agent finishes a turn with uncommitted changes and a stale HANDOFF.md, remind.
     "stop": [
       { "command": "node \"{{HOOKS_DIR}}/handoff-check.mjs\"" }

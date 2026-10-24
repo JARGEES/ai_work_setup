@@ -1,0 +1,5 @@
+# aislop policy for this project. Defaults apply to every key not set here.
+# Reference: https://github.com/scanaislop/aislop/blob/main/docs/configuration.md
+version: 1
+telemetry:
+  enabled: false

@@ -1,0 +1,20 @@
+name: aislop
+# Slop gate on pull requests: scores only the files the PR changes, so existing debt
+# does not block unrelated work. Version pinned; bump deliberately.
+on:
+  pull_request:
+jobs:
+  slop-gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes aislop@0.18.1 ci --changes --base "origin/${{ github.base_ref }}"
+        env:
+          AISLOP_NO_TELEMETRY: "1"
