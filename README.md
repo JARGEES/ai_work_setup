@@ -10,13 +10,17 @@ The engine generates each tool's native files - globally (your home directory) a
 
 The repo is private, so raw download links return 404: clone first (git prompts for GitHub sign-in), then run the installer from the clone.
 
+Install Git and a system-wide Node (>= 22) first. The installer adds Node 22 through fnm, but agent apps run hooks with plain `node` from their own PATH and may not see fnm's Node.
+
 ```powershell
-# Windows
+# Windows (reopen the terminal after these two)
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
 git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"
 powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"
 ```
 ```bash
-# macOS / Linux / WSL
+# macOS / Linux / WSL - install git and Node >= 22 with your package manager first (macOS: brew install git node)
 git clone https://github.com/JARGEES/ai_work_setup.git ~/ai
 bash ~/ai/bootstrap/install.sh
 ```
