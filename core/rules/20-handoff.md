@@ -9,6 +9,12 @@ globs: ["**/*"]
 
 The user moves between coding agents, machines, and days. Conversations do not travel; the file `HANDOFF.md` at the repository root does. It is the single record of task state.
 
+## Stations
+The user works on several machines (stations). Each one has its own clones, installed tools, virtual environments, secrets and network quirks, and none of that travels with git.
+- Do not assume the machine you run on is the one the note was written on, or the one the user types commands on. When it matters, ask which station.
+- Give commands with the folder to run them from, or with absolute paths. Never give a relative path that only works from your own shell's folder.
+- In `HANDOFF.md`, name the station for anything machine-specific: installed versions, workarounds, local paths, untracked files. These are facts about one machine, not the project.
+
 ## On session start
 - If `HANDOFF.md` exists, read it before doing anything else.
 - Verify its claims cheaply: check that the recorded `head` commit exists, run the commands under **Verify** if they are fast, and note any drift.
