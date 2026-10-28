@@ -1,7 +1,7 @@
 // Tests for ai.mjs. Run: node engine/ai.test.mjs
 // Runs the engine from a throwaway copy so local/ files can be planted without touching this checkout.
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +11,7 @@ const root = mkdtempSync(path.join(os.tmpdir(), "ai-engine-"));
 cpSync(path.join(engine, "ai.mjs"), path.join(root, "engine", "ai.mjs"));
 cpSync(path.join(engine, "config.json"), path.join(root, "engine", "config.json"));
 mkdirSync(path.join(root, "local"));
+mkdirSync(path.join(root, "core", "rules"), { recursive: true });
 
 const machine = '{\n  // harnesses to sync on this machine\n  "name": "test-pc",\n  "harnesses": []\n}\n';
 const cases = [
@@ -29,6 +30,22 @@ try {
     const ok = out.includes(expected);
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + out.trim().split("\n").slice(-3).join("\n")}`);
+  }
+
+  const addCases = [
+    // [name, ai add arguments, created file, expected root value]
+    // A core rule limited to some files must not be root: root rules are concatenated into the always-loaded file, ignoring globs.
+    ["core rule with specific globs is file-scoped", ["rule", "style-python", "--globs", "**/*.py"], "60-style-python.md", "false"],
+    ["core rule without globs stays always-on", ["rule", "house-rules"], "60-house-rules.md", "true"],
+    ["core rule with match-all globs stays always-on", ["rule", "everything", "--globs", "**/*"], "60-everything.md", "true"],
+  ];
+  for (const [name, args, file, expectedRoot] of addCases) {
+    const r = spawnSync("node", [path.join(root, "engine", "ai.mjs"), "add", ...args, "--desc", "test"], { encoding: "utf8" });
+    const created = path.join(root, "core", "rules", file);
+    const text = existsSync(created) ? readFileSync(created, "utf8") : "";
+    const ok = new RegExp(`^root: ${expectedRoot}$`, "m").test(text);
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + (text.split("\n").slice(0, 6).join("\n") || (r.stdout + r.stderr).trim().split("\n").slice(-3).join("\n"))}`);
   }
 } finally {
   rmSync(root, { recursive: true, force: true });

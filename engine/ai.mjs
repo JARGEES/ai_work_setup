@@ -601,7 +601,10 @@ function cmdAdd(args) {
     case "rule": {
       const group = args.flags.group;
       if (scope === "library" && !RULE_GROUPS.includes(group)) die(`library rules need --group ${RULE_GROUPS.join("|")}`);
-      const root = scope === "core" ? "true" : "false";
+      // A root rule is concatenated into the always-loaded file and its globs are ignored, so a core rule
+      // limited to some files must be non-root to stay limited.
+      const fileScoped = Boolean(args.flags.globs) && args.flags.globs.split(",").some((g) => !["**/*", "*"].includes(g.trim()));
+      const root = scope === "core" && !fileScoped ? "true" : "false";
       const globs = args.flags.globs ? fmList(args.flags.globs) : '["**/*"]';
       if (scope === "library" && !args.flags.globs) log(c.yellow("  note  ") + "no --globs: this rule will apply to every file in any project that selects it");
       const file = scope === "core"
