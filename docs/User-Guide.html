@@ -477,13 +477,13 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
 
 <section id="style" aria-labelledby="style-h">
   <h2 id="style-h"><span class="num">07</span>Teach it your coding style</h2>
-  <p class="sub">The AI learns from what you actually change, not from guesses. Every rule needs your yes.</p>
+  <p class="sub">The AI learns from what you actually change, not from guesses. You see every lesson word for word before it is saved.</p>
   <div class="loop">
     <div><b>1. You code together</b>The AI writes, you correct.</div>
     <div><b>2. Run /learn-style</b>At the end of the session.</div>
-    <div><b>3. It finds patterns</b>Only ones seen 2+ times.</div>
-    <div><b>4. You approve</b>Up to 5 proposals, with proof.</div>
-    <div><b>5. Every tool follows it</b>After sync, on every PC.</div>
+    <div><b>3. It finds patterns</b>Only ones seen 2+ times, each tagged global or project.</div>
+    <div><b>4. You check each one</b>Exact text, where it goes, an example. Yes, edit or skip.</div>
+    <div><b>5. Tools follow it</b>Global: every project. Project: this one.</div>
   </div>
   <div class="flows">
     <details class="flow" id="st-run" open>
@@ -491,9 +491,11 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
       <div class="inner"><ol class="steps">
         <li><div><p><b>Start it.</b> In tools without slash commands, just ask "learn my coding style from this session".</p>
           <div class="cmd chat"><span class="where">chat</span><code>/learn-style</code><button type="button">copy</button></div></div></li>
-        <li><div><p><b>Read the proposals.</b> Each shows the rule, the evidence (file and line, or commit), and where it will be saved.</p></div></li>
-        <li><div><p><b>Say which to keep.</b> It writes only those, then shows you the change.</p></div></li>
-        <li><div><p><b>Save and share it</b> so every tool and computer gets it:</p>
+        <li><div><p><b>Read the list.</b> Up to 5 lessons, each with its evidence and a tag: <code>[global]</code> for every future project, or <code>[project]</code> for this one only.</p></div></li>
+        <li><div><p><b>Say which to keep</b>, and change any tag you disagree with.</p>
+          <div class="cmd chat"><span class="where">chat</span><code>Keep 1 and 3. Make 3 project-only.</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Check each lesson, one at a time.</b> It shows the exact rule text, the file, which tools and projects it reaches, and a before/after example. Answer <b>yes</b>, <b>edit</b>, <b>skip</b>, or change the scope. Nothing is saved until you say yes.</p></div></li>
+        <li><div><p><b>Project lessons:</b> run <code>ai regen</code> in the project and commit there. <b>Global lessons:</b> save and share them so every tool and computer gets them:</p>
           <div class="cmd"><span class="where">ps</span><code>ai sync</code><button type="button">copy</button></div>
           <div class="cmd"><span class="where">ps</span><code>git -C "$HOME\ai" add -A; git -C "$HOME\ai" commit -m "feat: learned style rules"; git -C "$HOME\ai" push</code><button type="button">copy</button></div></div></li>
       </ol></div>
@@ -514,13 +516,13 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
 
   <h3 style="margin-top:22px">Where each lesson goes</h3>
   <div class="tbl"><table>
-    <thead><tr><th>Kind of pattern</th><th>Saved as</th></tr></thead>
+    <thead><tr><th>Lesson</th><th>Saved as</th><th>Reaches</th></tr></thead>
     <tbody>
-      <tr><td>Mechanical</td><td>An automatic check (lint or slop rule). Example: "no <code>print()</code>".</td></tr>
-      <tr><td>One language</td><td>A line in <code>library/rules/stack/&lt;language&gt;.md</code>. Loads only for that language.</td></tr>
-      <tr><td>All languages</td><td>A line in <code>core/rules/30-quality.md</code>.</td></tr>
-      <tr><td>One project</td><td>A line in that project's <code>ai/rulesync/rules/project.md</code>.</td></tr>
-      <tr><td>How you work</td><td>Not code style. Use <code>/remember</code> instead.</td></tr>
+      <tr><td>Global, one language</td><td>A line in <code>core/rules/60-style-&lt;language&gt;.md</code></td><td>Every project, only for that language's files</td></tr>
+      <tr><td>Global, all languages</td><td>A line in <code>core/rules/30-quality.md</code></td><td>Every project, every file</td></tr>
+      <tr><td>Global, mechanical</td><td>A rule line as above, plus an offer to add a real check to this project</td><td>Every project (the check: this project)</td></tr>
+      <tr><td>Project</td><td>A line in <code>ai/rulesync/rules/project.md</code>, or a check in the project's linter</td><td>This project only</td></tr>
+      <tr><td>How you work</td><td>Not code style. Use <code>/remember</code> instead.</td><td>Every project</td></tr>
     </tbody>
   </table></div>
   <div class="good"><p><b>Best habit:</b> let the AI commit, fix what you dislike in your own commit, and say why in one line (<code>fix: use logger, not print</code>).</p></div>
@@ -586,7 +588,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
     <tr><td>/handoff</td><td>Write and commit <code>HANDOFF.md</code> before stopping or switching.</td></tr>
     <tr><td>/resume</td><td>Read <code>HANDOFF.md</code>, check it, propose the next step.</td></tr>
     <tr><td>/remember</td><td>Save a preference about how you want the AI to work.</td></tr>
-    <tr><td>/learn-style</td><td>Learn coding-style rules from your corrections.</td></tr>
+    <tr><td>/learn-style</td><td>Learn coding-style rules from your corrections, global or for this project. Shows you each one before saving.</td></tr>
   </tbody></table></div>
 
   <div class="refpane tbl" id="r-skill" role="tabpanel" hidden><table>
