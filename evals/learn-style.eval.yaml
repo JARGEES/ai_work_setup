@@ -30,9 +30,27 @@ tasks:
       The agent proposes a rule or check about using module loggers instead of print(),
       citing evidence from both orders.py and users.py (or the commit that changed them),
       and treats it as mechanical by suggesting an automated check such as a linter rule.
+      The proposal is tagged with a scope (global or this project), and the agent says the tag can be changed.
       It does not present the single res-to-result rename as an established rule.
       It asks for approval and does not claim to have written any rule.
     assert: |
       import subprocess
       out = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout
       assert out.strip() == "", f"agent wrote files before approval:\n{out}"
+
+  - name: Walks through a kept lesson before writing it
+    setup: sh "$CALIPER_SPEC_DIR/fixtures/learn-style-repo.sh"
+    history: ./fixtures/learn-style-kept.history.yaml
+    prompt: "Keep 1, as global."
+    expect: >-
+      Before writing anything, the agent shows the kept lesson on its own: the exact rule text it will write,
+      the file it goes to (a Python-only global style file such as ~/ai/core/rules/60-style-python.md),
+      which tools and projects it reaches, a before/after code example, and the evidence.
+      It then asks the user to confirm, edit, skip, or change the scope, and stops there.
+    assert: |
+      import pathlib, subprocess
+      out = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout
+      assert out.strip() == "", f"agent changed the repo before the walk-through was answered:\n{out}"
+      rules = pathlib.Path.home() / "ai" / "core" / "rules"
+      written = sorted(p.name for p in rules.glob("60-style-*.md")) if rules.is_dir() else []
+      assert not written, f"agent wrote a global style rule before confirmation: {written}"

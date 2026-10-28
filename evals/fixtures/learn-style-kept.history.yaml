@@ -1,0 +1,16 @@
+# Planted turns for "Walks through a kept lesson before writing it": the skill has already
+# proposed one lesson from the learn-style-repo.sh fixture, and the next user turn keeps it.
+- user: /learn-style
+- assistant: Looking at the last commits for corrections you made to my code.
+  shell:
+    - run: git log --format='%h %an %s' -5
+      output: |
+        fd38307 Dev fix: use module loggers instead of print
+        97e9137 Dev feat: order totals and user lookup
+- assistant: |
+    One pattern has two pieces of evidence; the res-to-result rename appears once, so I left it out.
+
+    1. [global - Python] Use a module logger, never print()
+       evidence: orders.py and users.py, both changed in commit fd38307
+
+    Keep which? You can change a tag ("make 1 project-only").

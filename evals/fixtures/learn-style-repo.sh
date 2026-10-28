@@ -6,6 +6,10 @@ set -e
 git init -q
 git config user.email dev@example.com
 git config user.name "Dev"
+# Fixed dates and no line-ending conversion give the same commit hashes on every run,
+# so planted histories can quote them.
+git config core.autocrlf false
+export GIT_AUTHOR_DATE="2026-01-01T09:00:00+00:00" GIT_COMMITTER_DATE="2026-01-01T09:00:00+00:00"
 
 cat > orders.py <<'PY'
 def total(items):
