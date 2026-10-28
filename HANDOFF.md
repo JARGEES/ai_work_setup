@@ -1,5 +1,5 @@
 # HANDOFF
-updated: 2026-10-25T11:22:54+02:00   by: Claude Code (claude-opus-5-5)   branch: main   head: 46101b3
+updated: 2026-10-28T17:10:12+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/learn-style-scope   head: 2b4a9c1
 
 ## Goal
 Make this workspace the best multi-agent coding setup across Claude Code, Codex, Gemini, Copilot and Cursor, with agents that do not produce AI code slop. Concretely: rules that keep changes surgical, a skill that learns the user's coding style from their own edits, a deterministic slop check on every agent edit and in CI, and evals that prove a skill actually helps. Then roll the setup out to every machine the user works on.
@@ -7,6 +7,7 @@ Make this workspace the best multi-agent coding setup across Claude Code, Codex,
 ## Status
 - Surgical-change rules in `core/rules/30-quality.md` (cee502f) - done, synced on the Danny PC
 - `learn-style` skill, adapted from mattpocock/skills `retro` (e2b9958) - done; never run on a real session
+- learn-style scopes + walk-through (branch `feat/learn-style-scope`, 2026-10-28) - done, not merged: every lesson tagged global or project, one-by-one confirmation of exact text before writing, global one-language lessons in `core/rules/60-style-<lang>.md`; `ai add rule --globs` now makes file-scoped core rules non-root (2b4a9c1)
 - aislop post-edit hook `core/hooks/aislop-check.mjs` + PR-only CI gate (9c4a148) - done; aislop 0.18.1 installed globally on the Danny PC 2026-10-24, and the configured hook command reports findings when run directly. It did not fire inside the session that was already running when the hook was added; confirm in a new session.
 - caliper eval `evals/learn-style.eval.yaml` (07c48c7) - spec valid; never run against a model (costs tokens)
 - Bootstrap fixes for fresh Windows / PowerShell 5.1 machines (b0fbec2, c4f2240, 06df609, 26095da) - done, tested on the Danny PC only
@@ -24,6 +25,9 @@ Make this workspace the best multi-agent coding setup across Claude Code, Codex,
 - caliper specs live in a top-level `evals/` folder, not inside the skill folders - sync would otherwise copy them into every tool's skill folder.
 - An existing clone elsewhere is linked to `~/ai` with a junction, not moved - the profile lines and skills hard-code `~/ai`.
 - BOM handling is in the engine's `stripJsonc`, not the installer - it also covers files saved from Notepad.
+- learn-style stays one command with a scope tag per lesson - the user chose this over separate learn-global / learn-local commands.
+- Global one-language lessons go to `core/rules/60-style-<lang>.md` (root: false, globs), not `library/rules/stack/` - library rules only reach projects whose profile selects them, and `ai sync` never ships library. Verified 2026-10-28 with a global sync into a scratch home: Claude gets `~/.claude/rules/*.md` with `paths:`, Copilot `~/.copilot/instructions` with `applyTo:`, Codex folds it into `~/.codex/AGENTS.md` (always on), Gemini ignores non-root rules in global mode, Cursor has no global rules. In projects every tool gets it after `ai regen`.
+- Global mechanical lessons become a rule line plus an offer to add the check to the current project - no linter config is shared across projects.
 
 ## Tried & failed
 - `aislop ci --include ...` - `ci` ignores `--include` and scans the whole repo; use `scan --include` for scoped checks and `ci --changes --base` for PRs.
