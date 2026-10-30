@@ -27,6 +27,10 @@ globs: ["**/*"]
 - Match the surrounding code's style, naming, and idiom. Consistency beats personal preference.
 - No dead code, commented-out blocks, or TODOs without an owner and a reason.
 - No silent error swallowing. Handle errors where they can be handled; otherwise let them surface with context.
+- Log each failure exactly once, at the one place that handles it; never log and then re-raise, and never leave an error unlogged.
+- Read lists of options (types, modes, roles, categories) from the source that defines them (files, database, config); do not copy them into hard-coded constants or enums unless code branches on each value.
+- Do not add a class or subclass that holds no data or behaviour the existing class lacks; extend the existing class instead.
+- Name modules, classes and folders after the concrete thing they hold (call_log, invoices), not generic words (events, sink, port, manager, data).
 - Comments explain *why*, not *what*. Do not narrate the obvious.
 - Prefer boring, readable solutions. Cleverness needs a justification in a comment.
 - No error handling for scenarios that cannot happen. Validate at boundaries (input, I/O, network), not between your own functions.
