@@ -399,12 +399,16 @@ function cmdValidate() {
       const { fm, body } = parseFrontmatter(text);
       const kind = rel.split("/")[1];
       if (!["rules", "skills", "subagents", "commands"].includes(kind)) continue;
+      // A skill folder may carry supporting docs (references/*.md); only SKILL.md is a primitive.
+      if (kind === "skills" && path.basename(f) !== "SKILL.md") {
+        if (!existsSync(path.join(tree, "skills", rel.split("/")[2], "SKILL.md"))) problems.push(`${rel}: skill folder has no SKILL.md`);
+        continue;
+      }
       if (!fm) { problems.push(`${rel}: missing frontmatter`); continue; }
       if (!fm.description) problems.push(`${rel}: frontmatter needs description`);
       if (kind === "rules" && !/^(true|false)$/.test(fm.root ?? "")) problems.push(`${rel}: rules need root: true|false`);
       if (kind === "rules" && treeName === "library" && fm.root === "true") warnings.push(`${rel}: library rule is root: true (it will be always-on in every project that selects it)`);
       if (kind === "skills") {
-        if (path.basename(f) !== "SKILL.md") problems.push(`${rel}: skill files must be named SKILL.md`);
         const folder = path.basename(path.dirname(f));
         if (fm.name !== folder) problems.push(`${rel}: skill name "${fm.name}" must equal folder "${folder}"`);
         if (skillNames.has(folder)) problems.push(`${rel}: duplicate skill name "${folder}" (also ${skillNames.get(folder)})`); else skillNames.set(folder, rel);
