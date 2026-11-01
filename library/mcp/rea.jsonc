@@ -1,0 +1,15 @@
+{
+  // REA (Reverse Engineer Anything, github.com/morluto/rea): local analysis of binaries,
+  // JavaScript/Electron apps, .NET assemblies and websites. No credentials needed.
+  // Native binaries also need Hopper, Ghidra, IDA or Kuna installed on the machine.
+  // Requires Node ^22.23.4 || ^24.22.1 || >=26.12.1.
+  // Pinned on purpose: bump this version together with library/skills/reverse-engineer-anything/.
+  "mcpServers": {
+    "rea": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "rea-agents@6.8.0", "mcp"],
+      "env": {}
+    }
+  }
+}

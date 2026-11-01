@@ -48,7 +48,7 @@ Already cloned? `./ai.ps1 sync` (Windows) or `./ai.sh sync`. Bootstrap adds an `
 ```
 core/       always-on: rules (identity, workflow, handoff, quality, git, security), skills, subagents, commands, hooks, mcp, permissions
 library/    opt-in: rules/{task,stack,infra}, skills, subagents, mcp - selected per project by a profile
-profiles/   python-api, react-app, fullstack-ts, data-ml, infra-terraform (lists of library items)
+profiles/   python-api, react-app, fullstack-ts, data-ml, infra-terraform, reverse-engineering (lists of library items)
 templates/  files dropped into a project: project rule, HANDOFF.md skeleton
 engine/     ai.mjs (sync / init / regen / validate / verify) - wrapped by ./ai.ps1 and ./ai.sh
 bootstrap/  new-machine installers, secrets.example.env

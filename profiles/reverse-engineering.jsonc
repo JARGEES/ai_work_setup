@@ -1,0 +1,10 @@
+{
+  "name": "reverse-engineering",
+  "extends": "base",
+  "description": "Investigate shipped apps and binaries without source using REA (MCP server + investigation skill).",
+  "rules": [],
+  "skills": ["reverse-engineer-anything"],
+  "subagents": [],
+  "commands": [],
+  "mcp": ["rea"]
+}
