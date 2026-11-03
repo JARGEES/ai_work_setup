@@ -49,7 +49,7 @@ Plan agreed with the user 2026-11-03 (9 steps); steps 1-7 done on the DanielMi s
 1. Live-check one hook per tool where installed (Codex, Copilot CLI): ask the agent to run a guarded command in a scratch repo and confirm it is blocked; log a real payload if not.
 2. Step 8: `ai connect` - pull, sync, regen (or offer init), verify, then print the resume command per tool.
 3. Step 9: update README and `docs/` (verify table, pinned rulesync, Antigravity desktop, commands as skills).
-5. In `C:\personal\BreakingNewsGlobal`: `ai regen`, review, commit.
+4. In `C:\personal\BreakingNewsGlobal`: `ai regen`, review, commit.
 
 ## Verify
 Run from `~/ai` with Node 22. All passed on 2026-11-03 at the step 6 commit on the DanielMi station:
