@@ -51,7 +51,7 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 
 ## Next steps
 1. Live-check one hook per tool where installed (Codex, Copilot CLI): ask the agent to run a guarded command in a scratch repo and confirm it is blocked; log a real payload if not.
-3. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
+2. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
 
 ## Verify
 Run from `~/ai` with Node 22. All passed on 2026-11-03 at the step 9 commit on the DanielMi station:
