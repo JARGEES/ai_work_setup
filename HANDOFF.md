@@ -11,8 +11,10 @@ Make this workspace the best multi-agent coding setup across Claude Code, Codex,
 - aislop post-edit hook `core/hooks/aislop-check.mjs` + PR-only CI gate (9c4a148) - done; aislop 0.18.1 installed globally on the Danny PC 2026-10-24, and the configured hook command reports findings when run directly. It did not fire inside the session that was already running when the hook was added; confirm in a new session.
 - caliper eval `evals/learn-style.eval.yaml` (07c48c7) - spec valid; never run against a model (costs tokens)
 - Bootstrap fixes for fresh Windows / PowerShell 5.1 machines (b0fbec2, c4f2240, 06df609, 26095da) - done, tested on the Danny PC only
-- DanielMi station (`rdwrazure-gvjav`) setup - done 2026-10-25: installer reached "Done.", `ai verify` shows rules, skill and mcp `yes` for every tool; `$HOME\ai` is a junction to `C:\personal\ai_work_setup`. `local/secrets.env` was created from the example and still needs values. The claude and cursor CLIs are not installed there (the Claude desktop app is used). codex-cli 0.166.0 is installed (2026-11-03) and `~/.codex/config.toml` has a hand-added `[windows] sandbox = "elevated"` (backup: `~/.codex/config.toml.bak-2026-11-03`); its one-time admin setup has not been confirmed.
+- DanielMi station (`rdwrazure-gvjav`) setup - done 2026-10-25: installer reached "Done.", `ai verify` shows rules, skill and mcp `yes` for every tool; `$HOME\ai` is a junction to `C:\personal\ai_work_setup`. `local/secrets.env` was created from the example and still needs values. The claude and cursor CLIs are not installed there (the Claude desktop app is used). codex-cli 0.166.0 is installed (2026-11-03) and `~/.codex/config.toml` has a hand-added `[windows] sandbox = "elevated"` (backup: `~/.codex/config.toml.bak-2026-11-03`); Codex started with it on 2026-11-03 (GPT-6-Astra, in `C:\personal\BreakingNewsGlobal`).
 - `ai verify` startup check for Codex on Windows (branch `fix/verify-codex-sandbox`, unpushed, not merged) - done and tested on the DanielMi station: fails when `~/.codex/config.toml` has deny-read filesystem rules but no elevated Windows sandbox, which made `codex` refuse to start with "windows unelevated restricted-token sandbox cannot enforce deny-read restrictions directly".
+- Commands as Codex skills (same branch) - done, tested with a sync into a scratch home, NOT yet synced into the real home: codex-cli 0.166.0 does not list the `~/.codex/prompts/*.md` commands rulesync writes, so `stageCore` also stages every command as a skill with `targets: ["codexcli"]` and `disable-model-invocation: true` (rulesync turns that into `agents/openai.yaml` `allow_implicit_invocation: false`). In Codex they are `$plan`, `$resume`, ... or picked from `/skills`. Commands named like a skill (`handoff`, `council`) are skipped; the skill covers them. The verify "command" column for codex now checks `~/.agents/skills/resume/SKILL.md`.
+- `C:\personal\BreakingNewsGlobal` on the DanielMi station has only `ai/rulesync/rules/project.md` and no generated tool files; `ai regen` has not been run there.
 - Stations section in `core/rules/20-handoff.md` (46101b3) - done, synced on the DanielMi station
 - Second machine setup - not started
 
@@ -57,7 +59,7 @@ Make this workspace the best multi-agent coding setup across Claude Code, Codex,
 ## Verify
 Run from `~/ai` with Node 22 (`ai.ps1` and `ai.sh` switch to it through fnm). All of these passed on 2026-10-29 at 897a0a7:
 - `./ai.sh validate` - expected: `validate: ok (0 warning(s))`
-- `node engine/ai.test.mjs` - expected: `all passed` (9 cases; the 4 Codex sandbox cases run on Windows only)
+- `node engine/ai.test.mjs` - expected: `all passed` (13 cases; the 4 Codex sandbox cases run on Windows only, and the 4 staging cases need rulesync on PATH)
 - `node core/hooks/pre-tool-guard.test.mjs` - expected: `all passed`
 - `node core/hooks/aislop-check.test.mjs` - expected: `all passed` (7 cases); needs aislop on PATH or `AISLOP_BIN`, otherwise the cases that expect a report fail
 - `uvx --from caliper-eval==0.19.1 caliper validate evals/learn-style.eval.yaml` - expected: `OK Spec is valid`
