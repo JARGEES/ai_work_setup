@@ -79,7 +79,7 @@ try {
   const read = (rel) => existsSync(path.join(stagedSkills, rel)) ? readFileSync(path.join(stagedSkills, rel), "utf8") : "";
   const stageCases = [
     // [name, passes]
-    ["command is staged as a skill for Codex only", /^targets: \["codexcli"\]$/m.test(read("plan/SKILL.md")) && /^name: plan$/m.test(read("plan/SKILL.md"))],
+    ["command is staged as a skill for the tools without commands", /^targets: \["codexcli","copilot","copilotcli"\]$/m.test(read("plan/SKILL.md")) && /^name: plan$/m.test(read("plan/SKILL.md"))],
     ["command skill runs only when the user calls it", /^disable-model-invocation: true$/m.test(read("plan/SKILL.md"))],
     ["command skill keeps the description and body without $ARGUMENTS", read("plan/SKILL.md").includes('description: "Rung 3: plan"') && read("plan/SKILL.md").includes("Plan this.") && !read("plan/SKILL.md").includes("$ARGUMENTS")],
     ["a command named like an existing skill leaves the skill alone", read("handoff/SKILL.md").includes("# Handoff") && !read("handoff/SKILL.md").includes("codexcli")],
@@ -109,6 +109,7 @@ try {
     ["verify names a file changed after sync", edited.status === 1 && /stale +claude skills: \.claude\/skills\/handoff\/SKILL\.md/.test(edited.stdout)],
     ["verify lists what a tool cannot receive", /gap +cursor rules: .*only in project scope/.test(after.stdout)],
     ["sync gives Antigravity desktop its skills", existsSync(path.join(parityHome, ".gemini", "config", "skills", "handoff", "SKILL.md"))],
+    ["sync gives Copilot each command as a skill", /^disable-model-invocation: true$/m.test(existsSync(path.join(parityHome, ".copilot", "skills", "plan", "SKILL.md")) ? readFileSync(path.join(parityHome, ".copilot", "skills", "plan", "SKILL.md"), "utf8") : "")],
   ];
   for (const [name, ok] of parityCases) {
     if (!ok) fail++;

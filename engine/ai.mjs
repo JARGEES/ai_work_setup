@@ -128,14 +128,15 @@ function stageCore(scope, hooksDir) {
   cpSync(P.core, dst, { recursive: true, filter: (src) => !/[\\/]overrides([\\/]|$)/.test(src) });
   const hooks = path.join(dst, "hooks.jsonc");
   if (existsSync(hooks)) writeFileSync(hooks, readFileSync(hooks, "utf8").replaceAll("{{HOOKS_DIR}}", fwd(hooksDir)));
-  stageCommandsAsCodexSkills(dst);
+  // Codex reads commands nowhere (codex-cli 0.166.0 dropped ~/.codex/prompts). Copilot reads them only per project,
+  // and its CLI not at all; both read global skills.
+  stageCommandsAsSkills(dst, scope === "global" ? ["codexcli", "copilot", "copilotcli"] : ["codexcli"]);
   return dst;
 }
 
-// Codex no longer lists rulesync's ~/.codex/prompts commands (codex-cli 0.166.0); skills are its replacement.
-// Each command becomes a Codex-only skill that runs only when the user calls it ($plan), like a command.
-// A command named like an existing skill (handoff, council) is skipped: that skill already covers it.
-function stageCommandsAsCodexSkills(dst) {
+// Each command becomes a skill, for the tools that cannot read commands, that runs only when the user calls it
+// ($plan), like a command. A command named like an existing skill (handoff, council) is skipped: that skill covers it.
+function stageCommandsAsSkills(dst, targets) {
   const commands = path.join(dst, "commands");
   if (!existsSync(commands)) return;
   for (const f of readdirSync(commands).filter((x) => x.endsWith(".md"))) {
@@ -147,7 +148,7 @@ function stageCommandsAsCodexSkills(dst) {
     const description = m[1].split(/\r?\n/).find((l) => l.startsWith("description:")) ?? `description: "${name}"`;
     const body = m[2].replaceAll("$ARGUMENTS", "(the request the user gave with this skill)");
     mkdirSync(skillDir, { recursive: true });
-    writeFileSync(path.join(skillDir, "SKILL.md"), `---\nname: ${name}\n${description}\ntargets: ["codexcli"]\ndisable-model-invocation: true\n---\n${body}`);
+    writeFileSync(path.join(skillDir, "SKILL.md"), `---\nname: ${name}\n${description}\ntargets: ${JSON.stringify(targets)}\ndisable-model-invocation: true\n---\n${body}`);
   }
 }
 
