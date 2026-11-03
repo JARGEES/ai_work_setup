@@ -1,5 +1,5 @@
 # HANDOFF
-updated: 2026-10-29T10:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: main   head: 897a0a7
+updated: 2026-11-03T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: fix/verify-codex-sandbox   head: see `git log -1`
 
 ## Goal
 Make this workspace the best multi-agent coding setup across Claude Code, Codex, Gemini, Copilot and Cursor, with agents that do not produce AI code slop. Concretely: rules that keep changes surgical, a skill that learns the user's coding style from their own edits, a deterministic slop check on every agent edit and in CI, and evals that prove a skill actually helps. Then roll the setup out to every machine the user works on.
@@ -11,7 +11,8 @@ Make this workspace the best multi-agent coding setup across Claude Code, Codex,
 - aislop post-edit hook `core/hooks/aislop-check.mjs` + PR-only CI gate (9c4a148) - done; aislop 0.18.1 installed globally on the Danny PC 2026-10-24, and the configured hook command reports findings when run directly. It did not fire inside the session that was already running when the hook was added; confirm in a new session.
 - caliper eval `evals/learn-style.eval.yaml` (07c48c7) - spec valid; never run against a model (costs tokens)
 - Bootstrap fixes for fresh Windows / PowerShell 5.1 machines (b0fbec2, c4f2240, 06df609, 26095da) - done, tested on the Danny PC only
-- DanielMi station (`rdwrazure-gvjav`) setup - done 2026-10-25: installer reached "Done.", `ai verify` shows rules, skill and mcp `yes` for every tool; `$HOME\ai` is a junction to `C:\personal\ai_work_setup`. `local/secrets.env` was created from the example and still needs values. The claude, codex and cursor CLIs are not installed there (the Claude desktop app is used).
+- DanielMi station (`rdwrazure-gvjav`) setup - done 2026-10-25: installer reached "Done.", `ai verify` shows rules, skill and mcp `yes` for every tool; `$HOME\ai` is a junction to `C:\personal\ai_work_setup`. `local/secrets.env` was created from the example and still needs values. The claude and cursor CLIs are not installed there (the Claude desktop app is used). codex-cli 0.166.0 is installed (2026-11-03) and `~/.codex/config.toml` has a hand-added `[windows] sandbox = "elevated"` (backup: `~/.codex/config.toml.bak-2026-11-03`); its one-time admin setup has not been confirmed.
+- `ai verify` startup check for Codex on Windows (branch `fix/verify-codex-sandbox`, unpushed, not merged) - done and tested on the DanielMi station: fails when `~/.codex/config.toml` has deny-read filesystem rules but no elevated Windows sandbox, which made `codex` refuse to start with "windows unelevated restricted-token sandbox cannot enforce deny-read restrictions directly".
 - Stations section in `core/rules/20-handoff.md` (46101b3) - done, synced on the DanielMi station
 - Second machine setup - not started
 
@@ -22,6 +23,8 @@ Make this workspace the best multi-agent coding setup across Claude Code, Codex,
 - The hook reports only findings on the lines the edit changed - otherwise every edit to an old file nags about code the agent did not write.
 - Telemetry is forced off (`AISLOP_NO_TELEMETRY=1` in the hook and CI; `telemetry.enabled: false` in the project template) - aislop reports usage by default.
 - CI gates only the files a PR changes (`aislop ci --changes --base`) - a full gate fails on existing code (`~/ai` scores 69 against the default bar of 70).
+- Codex on Windows keeps the deny-read rules and uses the elevated sandbox instead of dropping the rules for Codex - the user chose protection over a setup-free start (2026-11-03). The setting is per machine for now: `core/overrides/` is not wired into the engine, and `ai sync` (rulesync) keeps the hand-added key. Writing it from the engine when `machine.jsonc` says `"os": "windows"` was offered but not requested.
+- The startup check reads config only; it never launches a tool - `codex sandbox -- cmd /c echo` hung for 90s+ waiting on the elevated setup's admin prompt. An "running as administrator" check was left out: the shell running `ai verify` says nothing about the shell Codex is started from.
 - caliper specs live in a top-level `evals/` folder, not inside the skill folders - sync would otherwise copy them into every tool's skill folder.
 - An existing clone elsewhere is linked to `~/ai` with a junction, not moved - the profile lines and skills hard-code `~/ai`.
 - BOM handling is in the engine's `stripJsonc`, not the installer - it also covers files saved from Notepad.
@@ -54,7 +57,7 @@ Make this workspace the best multi-agent coding setup across Claude Code, Codex,
 ## Verify
 Run from `~/ai` with Node 22 (`ai.ps1` and `ai.sh` switch to it through fnm). All of these passed on 2026-10-29 at 897a0a7:
 - `./ai.sh validate` - expected: `validate: ok (0 warning(s))`
-- `node engine/ai.test.mjs` - expected: `all passed` (5 cases)
+- `node engine/ai.test.mjs` - expected: `all passed` (9 cases; the 4 Codex sandbox cases run on Windows only)
 - `node core/hooks/pre-tool-guard.test.mjs` - expected: `all passed`
 - `node core/hooks/aislop-check.test.mjs` - expected: `all passed` (7 cases); needs aislop on PATH or `AISLOP_BIN`, otherwise the cases that expect a report fail
 - `uvx --from caliper-eval==0.19.1 caliper validate evals/learn-style.eval.yaml` - expected: `OK Spec is valid`
