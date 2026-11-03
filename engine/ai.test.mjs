@@ -149,6 +149,28 @@ try {
     console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
   }
 
+  // A profile's skills and MCP servers reach every tool's project files
+  for (const d of ["library", "profiles", "templates", "core/hooks"]) cpSync(path.join(engine, "..", d), path.join(root, d), { recursive: true });
+  const proj = path.join(root, "proj");
+  mkdirSync(proj);
+  spawnSync("git", ["init", "-q"], { cwd: proj });
+  const init = spawnSync("node", [path.join(root, "engine", "ai.mjs"), "init", proj, "--profile", "reverse-engineering"], { encoding: "utf8" });
+  const projFile = (rel) => existsSync(path.join(proj, rel)) ? readFileSync(path.join(proj, rel), "utf8") : "";
+  const skillDirs = { claude: ".claude/skills", "codex and antigravity": ".agents/skills", cursor: ".cursor/skills", copilot: ".github/skills" };
+  const mcpFiles = { claude: ".mcp.json", codex: ".codex/config.toml", cursor: ".cursor/mcp.json", "copilot vs code": ".vscode/mcp.json", "copilot cli": ".github/mcp.json", antigravity: ".agents/mcp_config.json" };
+  const profileCases = [
+    // [name, passes]
+    ["init with the reverse-engineering profile succeeds", init.status === 0],
+    ...Object.entries(skillDirs).map(([t, dir]) => [`profile skill reaches ${t}`, existsSync(path.join(proj, dir, "reverse-engineer-anything", "SKILL.md"))]),
+    ...Object.entries(mcpFiles).map(([t, f]) => [`profile MCP server reaches ${t}`, /"rea"|\[mcp_servers\.rea\]/.test(projFile(f))]),
+    ["commands reach codex in a project as skills", /^disable-model-invocation: true$/m.test(projFile(".agents/skills/plan/SKILL.md"))],
+  ];
+  for (const [name, ok] of profileCases) {
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  }
+  if (init.status !== 0) console.log(init.stderr.trim().split("\n").slice(-5).join("\n"));
+
   // rulesync ships a major version every day or two, and each changes what every tool receives
   const configFile = path.join(root, "engine", "config.json");
   const config = readFileSync(configFile, "utf8");
