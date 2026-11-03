@@ -58,7 +58,7 @@ step "harness CLIs"
 check() { if has "$2"; then printf '  \033[32m%-8s installed\033[0m\n' "$1"; else printf '  \033[33m%-8s missing  -> %s\033[0m\n' "$1" "$3"; fi; }
 check claude  claude  "npm install -g @anthropic-ai/claude-code"
 check codex   codex   "npm install -g @openai/codex"
-check gemini  gemini  "npm install -g @google/gemini-cli   (Antigravity CLI: agy)"
+check gemini  agy     "curl -fsSL https://antigravity.google/cli/install.sh | bash   (Antigravity CLI; the desktop app is a separate download)"
 check copilot copilot "npm install -g @github/copilot"
 check cursor  cursor  "https://cursor.com/download"
 echo "Install the ones you use, log in to each, then re-run: ai sync"

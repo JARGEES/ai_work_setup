@@ -142,9 +142,8 @@ A profile is a list of names, not content. `init-project` resolves it.
 
 | File | What it is |
 |---|---|
-| `install.ps1` / `install.sh` | Installs the harness CLIs that are missing (Claude Code, Codex, Gemini, Copilot; notes for Cursor), prompts you to log in to each, then runs `ai sync` and `verify`. |
+| `install.ps1` / `install.sh` | Installs git/Node 22 (fnm) and the pinned rulesync, creates `local/`, runs `ai sync`, lists the harness CLIs that are missing with their install commands (it never installs one), then runs `ai verify`. |
 | `secrets.example.env` | Every env var any MCP server or hook needs, with a comment and no value. Copy to `local/secrets.env`. |
-| `verify.ps1` / `.sh` | Smoke test: for each installed harness, confirms the generated files exist and contain the identity rule; reports a table. |
 
 ---
 

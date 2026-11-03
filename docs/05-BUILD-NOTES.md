@@ -8,16 +8,22 @@
 - `aislop-check.mjs` (postToolUse, added 2026-10-24) runs aislop 0.18.1 on the edited files and reports findings only on the changed lines, exit 2. Tests: `node core/hooks/aislop-check.test.mjs` (7 cases, needs aislop on PATH or `AISLOP_BIN`). No-op where aislop is not installed. Telemetry forced off via `AISLOP_NO_TELEMETRY=1`.
 - The guard is live in the Claude Code session that built this and blocked two of its own commands (heredoc prose) before the false-positive fix - which is how the heredoc handling got added.
 
+## Verified 2026-11-03 (Windows 11, Node 22.23.2, rulesync 43.5.0 pinned, codex-cli 0.166.0)
+- `ai verify` is a parity check: each feature is generated into a scratch home and every file compared with the real one per tool; rulesync's skip warnings are listed as gaps. 0 stale, 11 gaps on the DanielMi station.
+- Codex on Windows refuses to start when the config has read blocks and the default sandbox; `[windows] sandbox = "elevated"` fixes it and `ai verify` checks for it.
+- Hooks reach every tool with its own tool names (`core/hooks.jsonc`); Codex receives every permission rule except three root-delete/clean globs (checked with `codex execpolicy check`). Hook behaviour in Copilot, Cursor and Antigravity follows their docs and is unit-tested, not yet seen firing live.
+- All 8 profiles put their skills, subagents and MCP servers into every tool's project files.
+
 ## Known behaviour to keep in mind
 - Codex and Cursor MCP lists are replaced wholesale by the generator; Claude settings are merged. Declare every server canonically.
-- rulesync treats Gemini CLI as "Antigravity CLI": global rules -> `~/.gemini/GEMINI.md`, MCP -> `~/.gemini/config/mcp_config.json`, skills -> `~/.gemini/antigravity-cli/skills`. Verify against the actual Gemini/Antigravity CLI once installed.
-- Codex has no project-scope commands; `/handoff` etc. reach Codex via `~/.codex/prompts` (global sync). Copilot CLI has no commands at all (paste the prompt text).
+- rulesync has no Gemini CLI target; it writes Antigravity (CLI `agy` and desktop): rules -> `~/.gemini/GEMINI.md`, MCP -> `~/.gemini/config/mcp_config.json`, skills -> `~/.gemini/config/skills` and `~/.gemini/antigravity-cli/skills`. The Gemini CLI reads only `GEMINI.md`.
+- Codex (0.166.0) no longer lists `~/.codex/prompts`, and Copilot CLI has no commands, so every command is also generated as a call-only skill for them (`$plan` in Codex).
 - Cursor has no user-scope rules file; it gets rules only via project scope.
-- Hook commands in project scope are relative (`node ".rulesync/hooks/x.mjs"`) and assume the harness runs hooks from the project root.
+- Hook commands in project scope are relative (`node "ai/rulesync/hooks/x.mjs"`) and assume the harness runs hooks from the project root.
 - Permissions: no `"*": "ask"` catch-all (it could override a harness's own auto/permission mode); only explicit allow/deny lists.
 
 ## Open items
-- [ ] Install and log in to Codex, Gemini/Antigravity, Copilot CLIs; run `ai verify`; confirm each actually loads the generated files.
+- [ ] Codex and Copilot CLI are installed and `ai verify` passes; still open: see a guard hook block a command live in each, and install Antigravity CLI (`agy`).
 - [ ] First real handoff: Claude Code -> Cursor on a real repo.
 - [x] Pushed to https://github.com/JARGEES/ai_work_setup (private); bootstrap and README URLs point at it.
 - [ ] Mine `C:\ai_workspace` libraries into `library/` (superpowers skills, ECC infra agents, claude-skills) - see `_review/`.

@@ -72,7 +72,7 @@ Step "harness CLIs"
 $cli = @(
   @{ name = "claude";  cmd = "claude";  install = "npm install -g @anthropic-ai/claude-code   (or the Claude desktop app)" },
   @{ name = "codex";   cmd = "codex";   install = "npm install -g @openai/codex" },
-  @{ name = "gemini";  cmd = "gemini";  install = "npm install -g @google/gemini-cli   (Antigravity CLI: agy)" },
+  @{ name = "gemini";  cmd = "agy";     install = "irm https://antigravity.google/cli/install.ps1 | iex   (Antigravity CLI, agy; the desktop app is a separate download)" },
   @{ name = "copilot"; cmd = "copilot"; install = "npm install -g @github/copilot   (or the VS Code extension)" },
   @{ name = "cursor";  cmd = "cursor";  install = "https://cursor.com/download" }
 )

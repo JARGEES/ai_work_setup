@@ -624,7 +624,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
   <div class="refpane tbl" id="r-engine" role="tabpanel" hidden><table>
     <thead><tr><th>Type in PowerShell</th><th>What it does</th></tr></thead><tbody>
     <tr><td>ai sync</td><td>Apply the workspace to every AI tool on this computer.</td></tr>
-    <tr><td>ai verify</td><td>Show what each tool can see. "yes" is good.</td></tr>
+    <tr><td>ai verify</td><td>Check each tool has every file it should. "ok" is good; "part" means a tool cannot take something (listed as a gap); "stale" means run <code>ai sync</code>.</td></tr>
+    <tr><td>ai connect</td><td>Run in a project when you open any tool: updates everything, checks it, and shows what to type to carry on.</td></tr>
     <tr><td>ai validate</td><td>Check the workspace for mistakes and leaked secrets.</td></tr>
     <tr><td>ai list</td><td>List everything in the workspace.</td></tr>
     <tr><td>ai add &lt;kind&gt; &lt;name&gt;</td><td>Create a new rule, skill, agent, command, MCP or profile.</td></tr>

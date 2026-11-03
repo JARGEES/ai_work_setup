@@ -8,7 +8,7 @@ This is the mental model behind everything in `C:\ai_workspace`. Read this befor
 
 ### 1.1 Harnesses
 A *harness* is a coding-agent product: a model + an agent loop + tool access + a config system.
-Targets: **Claude Code**, **Codex CLI**, **Gemini CLI**, **GitHub Copilot** (CLI + VS Code), **Cursor**.
+Targets: **Claude Code**, **Codex** (CLI, desktop app, IDE extension), **Antigravity** (CLI + desktop), **GitHub Copilot** (CLI + VS Code), **Cursor**. The Gemini CLI is no longer a generator target (Antigravity CLI replaced it); it reads only `~/.gemini/GEMINI.md`.
 Each harness can run different models, but the harness — not the model — decides where config lives and what it reads.
 
 ### 1.2 The six primitives you feed a harness
@@ -19,7 +19,7 @@ Each harness can run different models, but the harness — not the model — dec
 | **Skills** | Folder with `SKILL.md` (YAML frontmatter + instructions + optional scripts/templates) | On demand, when the task matches the skill's description | **Yes** — Agent Skills open standard (agentskills.io); ~40 products read the same folder format |
 | **Tools (MCP servers)** | External capabilities: GitHub, databases, browsers, docs, your own APIs | When the agent calls them | **Yes** (protocol) — but each harness stores the server list in a different file/format |
 | **Subagents** | Named specialist personas with their own prompt and tool allowlist (reviewer, DBA…) | When delegated to | **No standard** — Claude `.claude/agents/*.md`, Copilot `.github/agents/*.agent.md`, others vary or lack it |
-| **Commands / prompts** | Reusable slash-command prompts (`/plan`, `/review`, `/handoff`) | When you type them | **No standard** — `.claude/commands`, `.codex/prompts`, `.gemini/commands`, `.github/prompts` |
+| **Commands / prompts** | Reusable slash-command prompts (`/plan`, `/review`, `/handoff`) | When you type them | **No standard** — `.claude/commands`, `.cursor/commands`, `.github/prompts`, Antigravity workflows. Codex and Copilot CLI read none, so each command is also generated as a skill that runs only when called (`$plan` in Codex) |
 | **Hooks + settings** | Lifecycle scripts (format-on-edit, pre-commit checks, session-end), permissions, default model | Automatically | **No standard** — per-harness JSON/TOML |
 
 Rule of thumb: put knowledge into the **portable** primitives (rules, skills, MCP) whenever possible. Use a sync tool only for the rest.
@@ -132,8 +132,8 @@ Three things need to travel; each has a different mechanism:
 Things that do **not** travel and you should not depend on: chat sessions, harness caches, absolute paths (use `~` / `$HOME` and relative paths).
 
 ### 5.1 New machine bootstrap (target ≈ 10 minutes)
-1. Install the harness CLIs (`npm i -g @anthropic-ai/claude-code @openai/codex @google/gemini-cli`, Cursor, Copilot) and log in to each.
-2. `git clone <your ~/ai repo> ~/ai` then `~/ai/sync` → writes `~/.claude`, `~/.codex`, `~/.gemini`, `~/.cursor`, `~/.copilot`.
+1. Install the harness CLIs you use (`npm i -g @anthropic-ai/claude-code @openai/codex @github/copilot`, Antigravity CLI `agy` from antigravity.google, Cursor) and log in to each.
+2. `git clone <your ~/ai repo> ~/ai` then `bootstrap/install` (or `ai sync`) → writes `~/.claude`, `~/.codex`, `~/.agents`, `~/.gemini`, `~/.cursor`, `~/.copilot`.
 3. Set secrets (env vars / `.env.local`).
 4. `git clone <project>` → its config is already inside. Read `HANDOFF.md`, continue.
 

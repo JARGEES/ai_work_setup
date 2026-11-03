@@ -1,7 +1,7 @@
 # ai - agentic workspace
 
-One source of truth for every AI coding agent (Claude Code, Codex, Gemini CLI, GitHub Copilot, Cursor),
-on every machine, with handoffs between them.
+One source of truth for every AI coding agent - Claude Code, Codex (CLI, desktop app, IDE), Antigravity (CLI and desktop),
+GitHub Copilot (CLI and VS Code), Cursor - on every machine, with handoffs between them.
 
 Write rules, skills, subagents, commands, MCP servers, hooks and permissions **once**, here.
 The engine generates each tool's native files - globally (your home directory) and per project.
@@ -34,14 +34,15 @@ Already cloned? `./ai.ps1 sync` (Windows) or `./ai.sh sync`. Bootstrap adds an `
 
 | I want to... | run |
 |---|---|
+| open any tool on any machine and carry on | `cd <repo>; ai connect` - pulls the workspace, syncs this machine's tools, regenerates the project's tool files, checks them, and prints what to type in each installed tool |
 | attach a project | `cd <repo>; ai init --profile python-api` -> fill `ai/rulesync/rules/project.md` -> `ai regen` -> commit |
-| leave a task | inside any agent: `/handoff` |
-| pick a task up (any tool, any machine, the web) | `/resume` |
+| leave a task | inside any agent: `/handoff` (Codex: `$handoff`) |
+| pick a task up (any tool, any machine, the web) | Claude Code `/resume`, Codex `$resume`, the others: type `resume from HANDOFF.md` (Copilot and Antigravity have their own built-in `/resume`) |
 | pull latest rules into a project | `ai regen` -> commit the diff |
 | add a rule / skill / agent / command / MCP server | `ai add <kind> <name> [--library]` -> fill the TODOs -> `ai validate` -> commit -> push; other machines: `git pull && ai sync` |
 | adopt an MCP server someone published | save their JSON snippet, `ai import-mcp <file>` (strips pasted secrets), then `ai wire <profile> --mcp <name>` |
 | see what already exists | `ai list` |
-| check this machine | `ai verify` |
+| check this machine | `ai verify` - regenerates everything into a scratch home and compares it file by file with yours, per tool and feature; lists what a tool cannot receive (`gap`); exits 1 on a stale file or a tool that would fail to start |
 
 ## Layout
 
@@ -50,7 +51,7 @@ core/       always-on: rules (identity, workflow, handoff, quality, git, securit
 library/    opt-in: rules/{task,stack,infra}, skills, subagents, mcp - selected per project by a profile
 profiles/   python-api, react-app, fullstack-ts, data-ml, infra-terraform, reverse-engineering (lists of library items)
 templates/  files dropped into a project: project rule, HANDOFF.md skeleton
-engine/     ai.mjs (sync / init / regen / validate / verify) - wrapped by ./ai.ps1 and ./ai.sh
+engine/     ai.mjs (sync / init / regen / validate / verify / connect) - wrapped by ./ai.ps1 and ./ai.sh; config.json pins rulesync
 bootstrap/  new-machine installers, secrets.example.env
 local/      gitignored: secrets.env, machine.jsonc, overlay/
 docs/       Start-Here.html (decision tree + flows) - read first; Agentic-Workspace-Atlas.html (reference);
@@ -64,4 +65,12 @@ docs/       Start-Here.html (decision tree + flows) - read first; Agentic-Worksp
 4. Secrets only as `${VAR}`; values live in `local/secrets.env`.
 5. Every MCP server a harness should have must be declared here (the generator replaces tool MCP lists wholesale).
 
-Engine: [rulesync](https://github.com/dyoshikawa/rulesync) (Node >= 22). Harness ids: claude=`claudecode`, codex=`codexcli`, gemini=`antigravity-cli`, copilot=`copilot`+`copilotcli`, cursor=`cursor`.
+Engine: [rulesync](https://github.com/dyoshikawa/rulesync) (Node >= 22), pinned in `engine/config.json`; the engine refuses another version because each rulesync major changes what some tool receives. Change the pin only after diffing `ai sync` output on a scratch home. Harness ids: claude=`claudecode`, codex=`codexcli`, gemini=`antigravity-cli`+`antigravity-ide`, copilot=`copilot`+`copilotcli`, cursor=`cursor`.
+
+## How each tool gets everything
+
+- **Commands** (`/plan`, `/shape`, `/ship`...): real commands in Claude Code, Cursor, Antigravity and Copilot in VS Code projects. Codex and Copilot CLI have no command files, so every command is also generated as a skill that runs only when called (`$plan` in Codex, `/plan` in Copilot CLI).
+- **Hooks**: the guard (blocks destructive shell commands) and the slop check (reports aislop findings on lines just edited) are wired to each tool's own tool names in `core/hooks.jsonc`. Antigravity gets the guard only: it cannot pass a post-edit message back to the agent.
+- **Permissions**: write shell rules as literal words optionally followed by ` *` (`git push --force *`). Codex drops any other glob, even a deny; the guard hook covers the few that cannot be written that way.
+- **Gemini CLI** is not a target: rulesync replaced it with Antigravity CLI. It still reads the rules in `~/.gemini/GEMINI.md`, nothing else.
+- `ai verify` names every remaining gap per tool; most are things a tool only supports per project (Cursor rules, Copilot MCP and permissions), which `ai init` / `ai regen` cover.

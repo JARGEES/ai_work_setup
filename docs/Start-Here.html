@@ -193,7 +193,7 @@ html{scroll-behavior:smooth}
       <g class="tnode t-flow" data-go="D"><rect x="556" y="292" width="424" height="47" rx="7"/>
         <text x="572" y="313">D &#183; Make a small change</text><text class="s" x="572" y="331">just ask &#8594; /review &#8594; /handoff</text></g>
       <g class="tnode t-flow" data-go="E"><rect x="556" y="357" width="424" height="47" rx="7"/>
-        <text x="572" y="378">E &#183; Continue where you left off</text><text class="s" x="572" y="396">git pull &#8594; /resume</text></g>
+        <text x="572" y="378">E &#183; Continue where you left off</text><text class="s" x="572" y="396">ai connect &#8594; resume</text></g>
       <g class="tnode t-flow" data-go="F"><rect x="556" y="422" width="424" height="47" rx="7"/>
         <text x="572" y="443">F &#183; Decide something hard</text><text class="s" x="572" y="461">/council &#8212; seats argue, you choose</text></g>
       <g class="tnode t-flow" data-go="G"><rect x="556" y="482" width="424" height="47" rx="7"/>
@@ -610,7 +610,8 @@ ai add agent perf-hawk --library --desc "..." --profile react-app</span>
     <div><b>ai regen --check</b><span>Fails if a generated file drifted. Use it in CI.</span></div>
     <div><b>ai sync</b><span>Apply the workspace to this machine&#8217;s home folder.</span></div>
     <div><b>ai validate</b><span>Lint the workspace: frontmatter, tool names, secrets, dangling refs.</span></div>
-    <div class="last"><b>ai verify</b><span>Table of what each tool on this machine can actually see.</span></div>
+    <div><b>ai verify</b><span>Checks every file each tool on this machine should have, and names what a tool cannot receive.</span></div>
+    <div class="last"><b>ai connect</b><span>From a project: bring everything up to date, check it, and show what to type to resume in each tool.</span></div>
   </div>
 
   <div class="ihead"><h3>Profiles</h3><span class="n">7</span><span class="trig">what a repo gets from the library, chosen once at <code>ai init</code></span></div>

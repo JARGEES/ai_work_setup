@@ -50,13 +50,12 @@ billing-api/
 ├── CLAUDE.md                        ← generated: "@AGENTS.md"
 ├── GEMINI.md                        ← generated (Gemini/Antigravity also read AGENTS.md; kept for older versions)
 ├── HANDOFF.md                       ← living handoff state
-├── .rulesync/                       ← project canonical tree (commit)
-├── .rulesync.local/                 ← machine-only overlay (gitignored)
-├── .agents/skills/                  ← generated: merged core + project skills (Codex, Copilot CLI, Cursor, Gemini read this)
+├── ai/rulesync/                     ← project canonical tree (commit)
+├── ai/rulesync.local/               ← machine-only overlay (gitignored)
+├── .agents/ skills/ agents/ hooks.json mcp_config.json  ← generated: Codex and Antigravity (commands arrive as call-only skills for Codex)
 ├── .claude/  skills→ agents/ commands/ settings.json     ← generated for Claude Code (skills as junction/copy)
 ├── .mcp.json                        ← generated: Claude Code + Copilot CLI MCP
-├── .codex/  config.toml prompts/ agents/                  ← generated for Codex
-├── .gemini/ settings.json commands/ skills/               ← generated for Gemini
+├── .codex/  config.toml agents/ hooks.json rules/         ← generated for Codex
 ├── .cursor/ rules/*.mdc mcp.json commands/ hooks.json      ← generated for Cursor
 ├── .github/ copilot-instructions.md agents/ prompts/ hooks/ ← generated for Copilot (VS Code + coding agent)
 └── .vscode/mcp.json                 ← generated for Copilot in VS Code
@@ -137,7 +136,7 @@ agent:  reads HANDOFF.md → runs the Verify commands → confirms head matches 
         → "State: service logic complete and green (42 tests). Endpoint wiring not started.
            One open question about downgrades blocks step 3, not step 1. Start step 1?"
 ```
-No re-explaining. The same `/resume` works in Claude Code, Codex, Gemini, Cursor, Copilot, and in Claude web / Codex cloud (they read the committed `AGENTS.md` and `HANDOFF.md`).
+No re-explaining. `ai connect` prints what to type per installed tool: `/resume` in Claude Code, `$resume` in Codex, `resume from HANDOFF.md` in the others (Copilot and Antigravity have a built-in `/resume` that opens old sessions). Claude web and Codex cloud read the committed `AGENTS.md` and `HANDOFF.md`.
 
 ### Two harnesses at the same time (optional, after review)
 If `concord-mcp` is enabled in the profile, each agent claims files before editing; overlaps are flagged and they negotiate. Without it: split by directory and use `HANDOFF.md` sections per agent.

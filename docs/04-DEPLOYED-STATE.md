@@ -58,8 +58,9 @@ GitHub Actions re-runs `validate` + dry-run generate. Other machines pick it up 
 
 ### Working in a project (any machine, any harness)
 ```
-git pull → /resume → work → /handoff → git push
+git pull → ai connect → start the tool → resume → work → /handoff → git push
 ```
+`ai connect` brings the workspace, this machine's tools and the project's tool files up to date, checks them, and prints what to type per installed tool: `/resume` in Claude Code, `$resume` in Codex, `resume from HANDOFF.md` in the others (Copilot and Antigravity have their own built-in `/resume`).
 The handoff travels inside the project repo; the rules travel inside the project repo; nothing else is needed on the receiving side.
 
 ### Two machines edit `~/ai` at once
@@ -92,7 +93,7 @@ Claude web, Codex cloud, Copilot coding agent, Cursor background agents clone th
 - **Any machine is disposable.** Wipe it; `install → clone → secrets → sync` restores everything in ~10 min. The repo *is* the backup.
 - **Any harness is swappable.** Uninstall one, add another: update `machine.jsonc`, `sync`. Content unchanged.
 - **Any task is resumable anywhere** as long as the last agent ran `/handoff` (the session-end hook nags if it didn't).
-- **Drift is visible.** `verify` (machine), `validate` (content), `regen --check` (project) each fail loudly.
+- **Drift is visible.** `verify` (machine: every generated file compared with a fresh build, per tool and feature, plus each gap a tool cannot receive), `validate` (content), `regen --check` (project) each fail loudly.
 - **Nothing secret is in git**, enforced by `validate` and a pre-commit hook in `~/ai`.
 
 ---
@@ -102,6 +103,7 @@ Claude web, Codex cloud, Copilot coding agent, Cursor background agents clone th
 | I want to… | Run |
 |---|---|
 | Check this machine is healthy | `ai verify` |
+| Bring machine + project up to date and resume | `ai connect` (from the project) |
 | Force-refresh user-scope config | `git -C ~/ai pull && ai sync` |
 | Attach a project | `ai init --profile <name>` |
 | Pull latest rules into a project | `ai regen` (then commit) |
@@ -109,4 +111,4 @@ Claude web, Codex cloud, Copilot coding agent, Cursor background agents clone th
 | New profile for a project type | `profiles/<name>.jsonc` → `validate` |
 | See what changed in the workspace lately | `git -C ~/ai log --oneline -20` |
 | Rotate a secret | edit `local/secrets.env` on each machine; nothing in git changes |
-| Set up a new computer | `irm <raw github url>/bootstrap/install.ps1 \| iex` (or `curl … \| sh`) |
+| Set up a new computer | clone the repo to `~/ai`, then run `bootstrap/install.ps1` (or `install.sh`) from the clone - the repo is private, so raw download links return 404 (see README) |

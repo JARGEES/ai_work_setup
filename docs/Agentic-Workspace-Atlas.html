@@ -311,7 +311,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
       <tr><td>Rules <small>(root)</small></td><td><code>CLAUDE.md</code><br><code>~/.claude/CLAUDE.md</code></td><td><code>AGENTS.md</code><br><code>~/.codex/AGENTS.md</code></td><td><code>AGENTS.md</code><br><code>~/.gemini/GEMINI.md</code></td><td><code>.github/copilot-instructions.md</code><br><code>~/.copilot/copilot-instructions.md</code></td><td><code>.cursor/rules/*.mdc</code><br><small>no user-scope rules</small></td></tr>
       <tr><td>Rules <small>(modular)</small></td><td><code>.claude/rules/*.md</code></td><td><code>.agents/memories/*.md</code></td><td><code>.agents/rules/*.md</code></td><td><code>.github/instructions/*.instructions.md</code></td><td><code>.cursor/rules/*.mdc</code></td></tr>
       <tr><td>Skills</td><td><code>.claude/skills/</code><br><code>~/.claude/skills/</code></td><td><code>.agents/skills/</code><br><code>~/.agents/skills/</code></td><td><code>.agents/skills/</code><br><code>~/.gemini/antigravity-cli/skills/</code></td><td><code>.github/skills/</code><br><code>~/.copilot/skills/</code></td><td><code>.cursor/skills/</code><br><code>~/.cursor/skills/</code></td></tr>
-      <tr><td>Commands</td><td><code>.claude/commands/</code><br><code>~/.claude/commands/</code></td><td><small>user scope only</small><br><code>~/.codex/prompts/</code></td><td><code>.agents/workflows/</code><br><code>~/.gemini/antigravity-cli/global_workflows/</code></td><td><code>.github/prompts/*.prompt.md</code><br><small>CLI: none</small></td><td><code>.cursor/commands/</code><br><code>~/.cursor/commands/</code></td></tr>
+      <tr><td>Commands</td><td><code>.claude/commands/</code><br><code>~/.claude/commands/</code></td><td><small>as call-only skills</small><br><code>~/.agents/skills/</code> (<code>$plan</code>)</td><td><code>.agents/workflows/</code><br><code>~/.gemini/antigravity-cli/global_workflows/</code></td><td><code>.github/prompts/*.prompt.md</code><br><small>CLI: as skills in</small> <code>~/.copilot/skills/</code></td><td><code>.cursor/commands/</code><br><code>~/.cursor/commands/</code></td></tr>
       <tr><td>Subagents</td><td><code>.claude/agents/</code></td><td><code>.codex/agents/*.toml</code></td><td><code>.agents/agents/</code></td><td><code>.github/agents/*.agent.md</code></td><td><code>.cursor/agents/</code></td></tr>
       <tr><td>MCP servers</td><td><code>.mcp.json</code><br><code>~/.claude.json</code></td><td><code>.codex/config.toml</code> <small>replaced wholesale</small></td><td><code>.agents/mcp_config.json</code><br><code>~/.gemini/config/mcp_config.json</code></td><td><code>.vscode/mcp.json</code> · <code>.github/mcp.json</code><br><code>~/.copilot/mcp-config.json</code></td><td><code>.cursor/mcp.json</code> <small>replaced wholesale</small></td></tr>
       <tr><td>Hooks</td><td><code>.claude/settings.json</code></td><td><code>.codex/hooks.json</code></td><td><code>.agents/hooks.json</code></td><td><code>.github/hooks/*.json</code></td><td><code>.cursor/hooks.json</code></td></tr>
@@ -331,7 +331,8 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
         <dt>ai init --profile p</dt><dd>Attach the workspace to the current repo (see steps above).</dd>
         <dt>ai regen</dt><dd>Regenerate a project. <code>--check</code> = CI drift test. <code>--refresh-profile</code> re-copies library items and refuses if you edited them locally (<code>--force</code> to override).</dd>
         <dt>ai validate</dt><dd>Lint <code>core/</code>, <code>library/</code>, <code>profiles/</code>: frontmatter, skill naming, tool names in bodies, secret patterns, absolute paths, dangling profile references.</dd>
-        <dt>ai verify</dt><dd>Table of what each harness on this machine can see.</dd>
+        <dt>ai verify</dt><dd>Compares every generated file with a fresh build, per tool and feature (ok / stale / part / none), lists each gap a tool cannot receive, and checks Codex can start. Exit 1 on a stale file.</dd>
+        <dt>ai connect</dt><dd>From a project: pull the workspace, sync, regenerate the project, verify, then what to type to resume in each installed tool.</dd>
       </dl>
     </div>
     <div>
@@ -355,7 +356,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
         <dt>/define-tasks</dt><dd>SPEC.md -> TASKS.md module breakdown.</dd>
         <dt>/add-task · /change-design</dt><dd>New orthogonal scope · modify existing scope with impact analysis.</dd>
       </dl>
-      <p><small>Codex gets the core commands only from user scope (<code>~/.codex/prompts</code>); Copilot CLI has no command mechanism - paste the prompt.</small></p>
+      <p><small>Codex and Copilot CLI read no command files, so each command is also generated as a skill that runs only when called: <code>$plan</code> in Codex, <code>/plan</code> in Copilot CLI.</small></p>
     </div>
   </div>
 </section>
@@ -406,7 +407,7 @@ updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;
     <li><b>Project source lives at <code>ai/rulesync/</code></b> (with <code>ai/rulesync.local/</code>, <code>ai/imported-legacy/</code>, <code>ai/README.md</code>), not <code>.rulesync/</code> at the root - one visible folder, product code untouched. Repos attached with the old layout are still detected.</li>
     <li><b>The engine is rulesync 16 wrapped by <code>ai.mjs</code></b>; the commands are <code>ai sync | init | regen | validate | verify</code>, not <code>engine/sync</code> etc. rulesync needs Node &ge; 22 - installed via <code>fnm</code> next to the machine's Node 20.</li>
     <li><b>Global sync is not the weak link the docs suggested:</b> <code>rulesync --global</code> writes all seven primitives for all five harnesses (85 files on this machine). Existing Claude settings are merged; Codex and Cursor MCP lists are replaced wholesale - every server must be declared canonically.</li>
-    <li><b>Gemini CLI is "Antigravity CLI" to the generator:</b> rules in <code>~/.gemini/GEMINI.md</code>, MCP in <code>~/.gemini/config/mcp_config.json</code>, skills in <code>~/.gemini/antigravity-cli/skills/</code>. Unverified against a real install yet.</li>
+    <li><b>The generator targets Antigravity (CLI <code>agy</code> and desktop), not the Gemini CLI:</b> rules in <code>~/.gemini/GEMINI.md</code>, MCP in <code>~/.gemini/config/mcp_config.json</code>, skills in <code>~/.gemini/config/skills/</code>. The Gemini CLI reads only <code>GEMINI.md</code>.</li>
     <li><b>Commands are uneven:</b> Codex only at user scope, Copilot CLI none, Cursor has no user-scope rules file (project scope only).</li>
     <li><b>Permissions carry no <code>"*": "ask"</code> catch-all</b> - it could override a harness's own auto/permission mode. Explicit allow/deny lists only; the pre-tool guard hook is the second line of defence.</li>
     <li><b>Hooks are Node scripts</b> (<code>pre-tool-guard.mjs</code> with a 13-case test suite, <code>handoff-check.mjs</code>), identical on Windows and Unix. The guard is live in Claude Code sessions - it blocked two of its own build commands, which is how heredoc handling got added.</li>
@@ -419,7 +420,7 @@ updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;
   <h2>Open items</h2>
   <ul class="diff">
     <li>Push <code>~/ai</code> to a private GitHub repo and replace <code>&lt;you&gt;</code> in README/bootstrap URLs.</li>
-    <li>Install and log in to Codex, Gemini/Antigravity, Copilot CLIs; <code>ai verify</code>; confirm each loads the generated files.</li>
+    <li>See a guard hook block a command live in Codex, Copilot, Cursor and Antigravity (unit-tested only so far).</li>
     <li>StonksAl: recreate <code>SPEC.md</code> (<code>git show f00050c:AGENTS.md</code> or a fresh planning session) - blocks <code>/start-module</code>; then the first real cross-tool <code>/resume</code> in Cursor.</li>
     <li>Mine the research clones (<code>C:\ai_workspace</code>, partly moved to <code>C:\StonksAl\ai_workspace</code>) into <code>library/</code>: superpowers skills, ECC infra agents, claude-skills.</li>
     <li>Decide on ai-memory / concord-mcp as optional handoff upgrades.</li>
