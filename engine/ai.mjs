@@ -443,6 +443,21 @@ function cmdValidate() {
 // ---------------------------------------------------------------------------------------------
 // verify (this machine)
 // ---------------------------------------------------------------------------------------------
+// Codex's default (unelevated) Windows sandbox cannot enforce deny-read filesystem rules, and Codex
+// refuses to start rather than run with weaker enforcement. Only the elevated sandbox enforces them.
+function codexWindowsSandboxProblem(configToml) {
+  let section = "", denyRead = false, elevated = false;
+  for (const raw of configToml.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith("[")) { section = line; continue; }
+    if (section.startsWith("[permissions.") && section.includes(".filesystem") && /=\s*"(deny|none)"$/.test(line)) denyRead = true;
+    if ((section === "[windows]" && /^sandbox\s*=\s*"elevated"$/.test(line)) || (section === "" && /^windows\.sandbox\s*=\s*"elevated"$/.test(line))) elevated = true;
+  }
+  return denyRead && !elevated
+    ? 'the default Windows sandbox cannot enforce the read blocks in ~/.codex/config.toml, so Codex refuses to start. Add [windows] sandbox = "elevated" and approve its one-time admin setup.'
+    : null;
+}
+
 function cmdVerify() {
   const marker = "Working with me"; // heading of core/rules/00-identity.md
   const has = (p) => existsSync(path.join(HOME, p));
@@ -459,6 +474,12 @@ function cmdVerify() {
   log(c.bold("ai verify") + c.dim(`  node ${process.versions.node}  home ${fwd(HOME)}`));
   log(c.dim("  harness   cli-on-path  rules  command  skill   mcp"));
   for (const [h, cli, rules, cmd, skill, mcp] of rows) log(`  ${h.padEnd(9)} ${cell(cli)}      ${cell(rules)}${cell(cmd)} ${cell(skill)} ${cell(mcp)}`);
+  const codexConfig = path.join(HOME, ".codex", "config.toml");
+  if (process.platform === "win32" && existsSync(codexConfig)) {
+    const problem = codexWindowsSandboxProblem(readFileSync(codexConfig, "utf8"));
+    log(c.dim("  startup checks"));
+    log(problem ? `  ${c.red("fail ")} codex: ${problem}` : `  ${c.green("ok   ")} codex: no known startup problem`);
+  }
   const m = readJsonIf(path.join(P.local, "machine.jsonc"));
   log(c.dim(`  machine.jsonc: ${m ? `harnesses=${(m.harnesses ?? []).join(",") || "(all)"}` : "absent -> syncing all harnesses"}`));
   const secrets = path.join(P.local, "secrets.env");

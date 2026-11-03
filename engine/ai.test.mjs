@@ -47,6 +47,27 @@ try {
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + (text.split("\n").slice(0, 6).join("\n") || (r.stdout + r.stderr).trim().split("\n").slice(-3).join("\n"))}`);
   }
+
+  // Codex's default Windows sandbox cannot enforce deny-read rules and refuses to start (codex-cli 0.166.0)
+  const denyRead = '[permissions.rulesync.filesystem.":workspace_roots"]\n".env" = "deny"\n';
+  const codexCases = [
+    // [name, ~/.codex/config.toml contents, expected substring in verify output]
+    ["codex with read blocks and the default Windows sandbox fails", denyRead, "codex: the default Windows sandbox cannot enforce"],
+    ["codex with read blocks and the elevated sandbox passes", denyRead + '\n[windows]\nsandbox = "elevated"\n', "codex: no known startup problem"],
+    ["codex with read blocks and a dotted elevated key passes", 'windows.sandbox = "elevated"\n' + denyRead, "codex: no known startup problem"],
+    ["codex without read blocks passes", 'approval_policy = "on-request"\n', "codex: no known startup problem"],
+  ];
+  const home = path.join(root, "home");
+  mkdirSync(path.join(home, ".codex"), { recursive: true });
+  for (const [name, contents, expected] of codexCases) {
+    if (process.platform !== "win32") { console.log(`skip ${name} (Windows only)`); continue; }
+    writeFileSync(path.join(home, ".codex", "config.toml"), contents);
+    const r = spawnSync("node", [path.join(root, "engine", "ai.mjs"), "verify"], { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } });
+    const out = r.stdout + r.stderr;
+    const ok = out.includes(expected);
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + out.trim().split("\n").slice(-3).join("\n")}`);
+  }
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
