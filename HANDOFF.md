@@ -5,14 +5,14 @@ updated: 2026-11-03T21:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch:
 The whole workspace - rules, skills, commands (shape/design/plan/...), subagents, hooks, MCP, permissions, profiles, library items such as the REA pack, council - must work the same in every AI tool and surface (Claude Code CLI and desktop, Codex CLI/desktop/IDE, Antigravity CLI and desktop, Copilot CLI and VS Code, Cursor) on every machine, independent of the model behind it. Where a tool has no equivalent, `ai verify` names the gap. End state: one command (`ai connect`, planned) run from any terminal in a project connects every installed tool, then `/resume` (`$resume` in Codex) continues the task.
 
 ## Status
-Plan agreed with the user 2026-11-03 (9 steps); steps 1-6 done on the DanielMi station:
+Plan agreed with the user 2026-11-03 (9 steps); steps 1-7 done on the DanielMi station:
 1. Codex fix merged: `fix/verify-codex-sandbox` -> `main` (2943fd1) -> `feat/rea-pack` (81a4a3e); synced. Codex startup check in verify; every command staged as a skill for Codex (`$plan`, `$resume`, ...). Not pushed: `git fetch` failed with "Empty reply from server".
 2. `ai verify` parity check (16e51ee) - done: regenerates each feature into a throwaway home, compares every file with the real home per tool x feature, lists every part rulesync skipped, exits 1 on a stale file or a failed startup check. Live run: 0 stale, 12 gaps, ~33 s.
 3. rulesync pinned to 43.5.0 in `engine/config.json` (37d57e4) - done: engine refuses another version; installers (after the clone) and CI install the pinned one. Output of 32.0.0 vs 43.5.0 diffed on scratch homes first: same 146 files; 43.5.0 adds Copilot's guard/slop hooks and fixes Antigravity hook and MCP formats. Installed globally on DanielMi.
 4. Antigravity desktop (`antigravity-ide`) is a target (acd9c2a) - done: it now gets `~/.gemini/config/skills`.
 5. Commands as skills for Copilot too (d37424d) - done, global scope only: `["codexcli","copilot","copilotcli"]`; projects keep Copilot's real command files.
 6. Portable hooks per tool - done, unit-tested only: `core/hooks.jsonc` has per-tool blocks (Copilot `bash|powershell` / `edit|create`, Cursor `Shell` / `Write`, Antigravity `run_command`, no slop check); the scripts take `--tool copilot|cursor|antigravity` to answer in that tool's format and read Copilot's `toolArgs` string, Antigravity's `toolCall.args` and Codex's apply_patch text. `core/permissions.jsonc` rules rewritten as `words *`, so Codex now gets every allow and every deny except `rm -rf /*`, `rm -rf ~*`, `git clean -f*` (the guard covers those). Before this Codex silently allowed `git branch -D` (the `git branch` allow is a prefix rule and the deny was dropped). No tool was driven live with a hook firing.
-7. Profiles and REA in every tool (`ai regen` on a test project, check each tool's project files) - not started.
+7. Profiles and REA in every tool - done, no code change needed: `ai init` with each of the 8 profiles on scratch projects put every profile skill, subagent and MCP server into the files of every tool (`.claude/`, `.agents/` for Codex and Antigravity, `.cursor/`, `.github/` + `.vscode/mcp.json` for Copilot, `.mcp.json`, `.codex/config.toml`); file-scoped rules land per tool and Codex/Antigravity reach them through the list in `AGENTS.md` (`.agents/memories/`). The engine test now inits a reverse-engineering project and checks the REA skill and MCP server in each tool (12 cases).
 8. `ai connect` - not started.
 9. README and `docs/` - not started; `docs/` still describes the old verify table.
 - `feat/verify-parity` (steps 2-5) is not merged into `main` or `feat/rea-pack`, and nothing is pushed. `feat/rea-pack` (REA profile, 8a09040 + aa8e3bd) is still not merged into `main`; `feat/verify-parity` was branched from it.
@@ -47,15 +47,14 @@ Plan agreed with the user 2026-11-03 (9 steps); steps 1-6 done on the DanielMi s
 
 ## Next steps
 1. Live-check one hook per tool where installed (Codex, Copilot CLI): ask the agent to run a guarded command in a scratch repo and confirm it is blocked; log a real payload if not.
-2. Step 7: `ai init` a scratch project with the `reverse-engineering` profile; check REA's MCP server and skill land in every tool's project files.
-3. Step 8: `ai connect` - pull, sync, regen (or offer init), verify, then print the resume command per tool.
-4. Step 9: update README and `docs/` (verify table, pinned rulesync, Antigravity desktop, commands as skills).
+2. Step 8: `ai connect` - pull, sync, regen (or offer init), verify, then print the resume command per tool.
+3. Step 9: update README and `docs/` (verify table, pinned rulesync, Antigravity desktop, commands as skills).
 5. In `C:\personal\BreakingNewsGlobal`: `ai regen`, review, commit.
 
 ## Verify
 Run from `~/ai` with Node 22. All passed on 2026-11-03 at the step 6 commit on the DanielMi station:
 - `./ai.sh validate` - expected: `validate: ok (0 warning(s))`
-- `node engine/ai.test.mjs` - expected: `all passed` (28 cases, ~5 min; the 3 Codex rule cases need `codex` on PATH; needs rulesync 43.5.0 on PATH; the 4 Codex sandbox cases run on Windows only)
+- `node engine/ai.test.mjs` - expected: `all passed` (40 cases, ~5 min; the 3 Codex rule cases need `codex` on PATH; needs rulesync 43.5.0 on PATH; the 4 Codex sandbox cases run on Windows only)
 - `node core/hooks/pre-tool-guard.test.mjs` - expected: `all passed`
 - `node core/hooks/aislop-check.test.mjs` - expected: `all passed`; needs aislop on PATH or `AISLOP_BIN`
 - `./ai.sh verify` - expected: exit 0, `parity: 0 stale file(s), 11 gap(s)`, `ok codex: no known startup problem`
