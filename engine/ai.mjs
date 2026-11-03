@@ -5,12 +5,13 @@
 //   ai regen [dir] [--check] [--refresh-profile]
 //   ai validate                   lint the canonical tree
 //   ai verify                     does every harness on this machine see the workspace?
+//   ai connect [dir]              everything above that applies, from a project terminal, then how to resume
 //
 // Requires: Node >= 22 and `rulesync` on PATH (npm i -g rulesync). No other dependencies.
 
 import { spawn, spawnSync } from "node:child_process";
 import {
-  cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
 import os from "node:os";
@@ -489,7 +490,8 @@ function codexWindowsSandboxProblem(configToml) {
 // Which harness owns a generated home path, and which harness a rulesync warning is about.
 const HARNESS_DIRS = { claude: [".claude", ".claude.json"], codex: [".codex", ".agents"], gemini: [".gemini"], copilot: [".copilot"], cursor: [".cursor"] };
 const HARNESS_LABELS = { claude: "Claude Code", codex: "Codex CLI", gemini: "Antigravity CLI", copilot: "Copilot", cursor: "Cursor" };
-const HARNESS_BINS = { claude: ["claude"], codex: ["codex"], gemini: ["gemini", "agy"], copilot: ["copilot"], cursor: ["cursor"] };
+// `gemini` is the Gemini CLI, which rulesync no longer targets (Antigravity CLI replaced it), so it does not count
+const HARNESS_BINS = { claude: ["claude"], codex: ["codex"], gemini: ["agy"], copilot: ["copilot"], cursor: ["cursor"] };
 const harnessOfPath = (rel) => Object.keys(HARNESS_DIRS).find((h) => HARNESS_DIRS[h].includes(rel.split("/")[0])) ?? null;
 function harnessOfWarning(line) {
   for (const [h, ids] of Object.entries(HARNESS)) if (ids.some((id) => line.includes(`'${id}'`) || new RegExp(`\\bfor ${id}\\b`).test(line))) return h;
@@ -555,11 +557,14 @@ async function parityReport(targets) {
   return { cells, stale, gaps };
 }
 
+const onPath = (bin) => spawnSync(bin, ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).status === 0;
+const machineHarnesses = () => { const targets = machineTargets(); return Object.keys(HARNESS).filter((h) => HARNESS[h].some((t) => targets.includes(t))); };
+
+// Returns false when a file is stale or a tool would fail to start.
 async function cmdVerify() {
   ensureRulesync();
   const targets = machineTargets();
-  const harnesses = Object.keys(HARNESS).filter((h) => HARNESS[h].some((t) => targets.includes(t)));
-  const onPath = (bin) => spawnSync(bin, ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).status === 0;
+  const harnesses = machineHarnesses();
   const { cells, stale, gaps } = await parityReport(targets);
   const cell = (h, f) => {
     const x = cells[`${h}/${f}`];
@@ -586,7 +591,54 @@ async function cmdVerify() {
   const secrets = path.join(P.local, "secrets.env");
   log(c.dim(`  secrets.env  : ${existsSync(secrets) ? "present" : "absent (copy bootstrap/secrets.example.env)"}`));
   log(c.dim("  ok = every file is current; part = current, but rulesync could not express something (see gap lines); none = the tool gets nothing for it at user scope."));
-  if (stale.length || startupFail) process.exit(1);
+  return !stale.length && !startupFail;
+}
+
+// ---------------------------------------------------------------------------------------------
+// connect: from any terminal in a project, bring the workspace, this machine's tools and the project's
+// tool files up to date, check them, and say how to resume the task in each installed tool.
+// ---------------------------------------------------------------------------------------------
+// Claude Code lets a user command replace its built-in /resume; Copilot CLI and Antigravity CLI have their own
+// /resume with no documented precedence, so those get a phrase the handoff skill answers to.
+const RESUME_PROMPT = { claude: "/resume", codex: "$resume" };
+
+async function cmdConnect(args) {
+  const dir = path.resolve(args._[1] ?? process.cwd());
+  const top = spawnSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8" });
+  const project = top.status === 0 ? path.resolve(top.stdout.trim()) : dir;
+  log(c.bold("ai connect") + c.dim(`  ${fwd(project)}`));
+  pullWorkspace();
+  cmdSync({ _: [], flags: {} });
+  if (realpathSync(project) === realpathSync(AI_HOME)) log(c.dim("  project: the workspace itself - nothing to regenerate"));
+  else if (existsSync(projectSrc(project))) { log(c.bold("ai regen") + c.dim(`  ${fwd(project)}`)); regen(project, {}); }
+  else log(c.yellow("  project not attached:") + ` run \`ai init ${fwd(project)} --profile <name>\`  (profiles: ${readdirSync(P.profiles).map((f) => f.replace(".jsonc", "")).join(", ")})`);
+  const ok = await cmdVerify();
+  printResume(project);
+  return ok;
+}
+
+function pullWorkspace() {
+  const git = (...a) => spawnSync("git", ["-C", AI_HOME, ...a], { encoding: "utf8" });
+  if (git("rev-parse", "--is-inside-work-tree").status !== 0) return log(c.dim("  workspace: not a git checkout - using it as is"));
+  if (git("status", "--porcelain").stdout.trim()) return log(c.yellow("  workspace: uncommitted changes - not pulling"));
+  const branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.trim();
+  if (git("rev-parse", "--abbrev-ref", "@{u}").status !== 0) return log(c.yellow(`  workspace: branch ${branch} has no upstream - not pulling`));
+  const r = git("pull", "--ff-only", "-q");
+  if (r.status === 0) log(c.green(`  workspace: ${branch} up to date with its upstream`));
+  else log(c.yellow(`  workspace: pull failed, continuing with the local copy - ${r.stderr.trim().split("\n")[0]}`));
+}
+
+function printResume(project) {
+  log(c.bold("resume"));
+  const handoff = path.join(project, "HANDOFF.md");
+  if (!existsSync(handoff)) { log(c.dim("  no HANDOFF.md here: start the task fresh, or hand off from the tool you used last")); return; }
+  const updated = readFileSync(handoff, "utf8").split(/\r?\n/).find((l) => l.startsWith("updated:"));
+  if (updated) log(c.dim(`  HANDOFF.md ${updated.trim()}`));
+  log(c.dim(`  from ${fwd(project)}:`));
+  for (const h of machineHarnesses()) {
+    const bin = HARNESS_BINS[h].find(onPath);
+    if (bin) log(`  ${HARNESS_LABELS[h].padEnd(16)} ${bin.padEnd(8)} then type: ${RESUME_PROMPT[h] ?? "resume from HANDOFF.md"}`);
+  }
 }
 
 
@@ -878,7 +930,8 @@ switch (cmd) {
   case "import-mcp": cmdImportMcp(args); break;
   case "list": cmdList(args); break;
   case "validate": cmdValidate(); break;
-  case "verify": case "doctor": await cmdVerify(); break;
+  case "verify": case "doctor": if (!(await cmdVerify())) process.exit(1); break;
+  case "connect": if (!(await cmdConnect(args))) process.exit(1); break;
   default:
     log(`ai - agentic workspace engine  (${fwd(AI_HOME)})
 
@@ -891,6 +944,7 @@ switch (cmd) {
   ai list [--json]                          everything this workspace provides
   ai validate                               lint core/, library/, profiles/
   ai verify                                 show what each harness on this machine sees
+  ai connect [dir]                          pull the workspace, sync, regen this project, verify, then how to resume
 
 profiles: ${readdirSync(P.profiles).filter((f) => f.endsWith(".jsonc")).map((f) => f.replace(".jsonc", "")).join(", ")}`);
     process.exit(cmd ? 1 : 0);

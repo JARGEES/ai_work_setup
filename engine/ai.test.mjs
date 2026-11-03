@@ -171,6 +171,25 @@ try {
   }
   if (init.status !== 0) console.log(init.stderr.trim().split("\n").slice(-5).join("\n"));
 
+  // connect: one command from a project terminal syncs the machine, regenerates the project and says how to resume
+  rmSync(path.join(proj, ".mcp.json"));
+  const connected = aiIn("connect", proj);
+  const loose = path.join(root, "loose");
+  mkdirSync(loose);
+  const unattached = aiIn("connect", loose);
+  const connectCases = [
+    // [name, passes]
+    ["connect in an attached project regenerates its tool files", connected.status === 0 && /"rea"/.test(projFile(".mcp.json"))],
+    ["connect leaves a workspace that is not a git checkout as it is", connected.stdout.includes("workspace: not a git checkout")],
+    ["connect points at the project's HANDOFF.md", /resume\n.*HANDOFF\.md/.test(connected.stdout)],
+    ["connect in a folder without the workspace says how to attach it", unattached.status === 0 && unattached.stdout.includes(`ai init ${loose.replace(/\\/g, "/")} --profile`)],
+  ];
+  for (const [name, ok] of connectCases) {
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  }
+  if (connected.status !== 0) console.log(connected.stdout.split("\n").slice(-8).join("\n"));
+
   // rulesync ships a major version every day or two, and each changes what every tool receives
   const configFile = path.join(root, "engine", "config.json");
   const config = readFileSync(configFile, "utf8");
