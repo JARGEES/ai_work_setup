@@ -47,6 +47,47 @@ try {
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + (text.split("\n").slice(0, 6).join("\n") || (r.stdout + r.stderr).trim().split("\n").slice(-3).join("\n"))}`);
   }
+
+  // Codex's default Windows sandbox cannot enforce deny-read rules and refuses to start (codex-cli 0.166.0)
+  const denyRead = '[permissions.rulesync.filesystem.":workspace_roots"]\n".env" = "deny"\n';
+  const codexCases = [
+    // [name, ~/.codex/config.toml contents, expected substring in verify output]
+    ["codex with read blocks and the default Windows sandbox fails", denyRead, "codex: the default Windows sandbox cannot enforce"],
+    ["codex with read blocks and the elevated sandbox passes", denyRead + '\n[windows]\nsandbox = "elevated"\n', "codex: no known startup problem"],
+    ["codex with read blocks and a dotted elevated key passes", 'windows.sandbox = "elevated"\n' + denyRead, "codex: no known startup problem"],
+    ["codex without read blocks passes", 'approval_policy = "on-request"\n', "codex: no known startup problem"],
+  ];
+  const home = path.join(root, "home");
+  mkdirSync(path.join(home, ".codex"), { recursive: true });
+  for (const [name, contents, expected] of codexCases) {
+    if (process.platform !== "win32") { console.log(`skip ${name} (Windows only)`); continue; }
+    writeFileSync(path.join(home, ".codex", "config.toml"), contents);
+    const r = spawnSync("node", [path.join(root, "engine", "ai.mjs"), "verify"], { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } });
+    const out = r.stdout + r.stderr;
+    const ok = out.includes(expected);
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + out.trim().split("\n").slice(-3).join("\n")}`);
+  }
+
+  // Codex no longer lists ~/.codex/prompts commands (codex-cli 0.166.0), so commands are also staged as Codex-only skills
+  const write = (rel, text) => { mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); writeFileSync(path.join(root, rel), text); };
+  write("core/commands/plan.md", '---\ndescription: "Rung 3: plan"\ntargets: ["*"]\n---\n\nPlan this.\n\nGoal: $ARGUMENTS\n');
+  write("core/commands/handoff.md", '---\ndescription: "Hand off"\ntargets: ["*"]\n---\n\nUse the handoff skill.\n');
+  write("core/skills/handoff/SKILL.md", '---\nname: handoff\ndescription: "Write HANDOFF.md"\ntargets: ["*"]\n---\n\n# Handoff\n');
+  spawnSync("node", [path.join(root, "engine", "ai.mjs"), "sync", "--targets", "codexcli", "--dry-run"], { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } });
+  const stagedSkills = path.join(root, ".build", "global", "core", "skills");
+  const read = (rel) => existsSync(path.join(stagedSkills, rel)) ? readFileSync(path.join(stagedSkills, rel), "utf8") : "";
+  const stageCases = [
+    // [name, passes]
+    ["command is staged as a skill for Codex only", /^targets: \["codexcli"\]$/m.test(read("plan/SKILL.md")) && /^name: plan$/m.test(read("plan/SKILL.md"))],
+    ["command skill runs only when the user calls it", /^disable-model-invocation: true$/m.test(read("plan/SKILL.md"))],
+    ["command skill keeps the description and body without $ARGUMENTS", read("plan/SKILL.md").includes('description: "Rung 3: plan"') && read("plan/SKILL.md").includes("Plan this.") && !read("plan/SKILL.md").includes("$ARGUMENTS")],
+    ["a command named like an existing skill leaves the skill alone", read("handoff/SKILL.md").includes("# Handoff") && !read("handoff/SKILL.md").includes("codexcli")],
+  ];
+  for (const [name, ok] of stageCases) {
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  }
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
