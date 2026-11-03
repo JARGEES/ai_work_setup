@@ -125,7 +125,27 @@ function stageCore(scope, hooksDir) {
   cpSync(P.core, dst, { recursive: true, filter: (src) => !/[\\/]overrides([\\/]|$)/.test(src) });
   const hooks = path.join(dst, "hooks.jsonc");
   if (existsSync(hooks)) writeFileSync(hooks, readFileSync(hooks, "utf8").replaceAll("{{HOOKS_DIR}}", fwd(hooksDir)));
+  stageCommandsAsCodexSkills(dst);
   return dst;
+}
+
+// Codex no longer lists rulesync's ~/.codex/prompts commands (codex-cli 0.166.0); skills are its replacement.
+// Each command becomes a Codex-only skill that runs only when the user calls it ($plan), like a command.
+// A command named like an existing skill (handoff, council) is skipped: that skill already covers it.
+function stageCommandsAsCodexSkills(dst) {
+  const commands = path.join(dst, "commands");
+  if (!existsSync(commands)) return;
+  for (const f of readdirSync(commands).filter((x) => x.endsWith(".md"))) {
+    const name = f.slice(0, -3);
+    const skillDir = path.join(dst, "skills", name);
+    if (existsSync(skillDir)) continue;
+    const m = readFileSync(path.join(commands, f), "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+    if (!m) die(`core/commands/${f}: missing frontmatter`);
+    const description = m[1].split(/\r?\n/).find((l) => l.startsWith("description:")) ?? `description: "${name}"`;
+    const body = m[2].replaceAll("$ARGUMENTS", "(the request the user gave with this skill)");
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(path.join(skillDir, "SKILL.md"), `---\nname: ${name}\n${description}\ntargets: ["codexcli"]\ndisable-model-invocation: true\n---\n${body}`);
+  }
 }
 
 function machineTargets() {
@@ -465,7 +485,7 @@ function cmdVerify() {
   const onPath = (bin) => spawnSync(bin, ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).status === 0;
   const rows = [
     ["claude", onPath("claude"), contains(".claude/CLAUDE.md", marker), has(".claude/commands/handoff.md"), has(".claude/skills/handoff/SKILL.md"), has(".claude.json")],
-    ["codex", onPath("codex"), contains(".codex/AGENTS.md", marker), has(".codex/prompts/handoff.md"), has(".agents/skills/handoff/SKILL.md"), has(".codex/config.toml")],
+    ["codex", onPath("codex"), contains(".codex/AGENTS.md", marker), has(".agents/skills/resume/SKILL.md"), has(".agents/skills/handoff/SKILL.md"), has(".codex/config.toml")],
     ["gemini", onPath("gemini") || onPath("agy"), contains(".gemini/GEMINI.md", marker), has(".gemini/antigravity-cli/global_workflows/handoff.md"), has(".gemini/antigravity-cli/skills/handoff/SKILL.md"), has(".gemini/config/mcp_config.json")],
     ["copilot", onPath("copilot"), contains(".copilot/copilot-instructions.md", marker), null, has(".copilot/skills/handoff/SKILL.md"), has(".copilot/mcp-config.json")],
     ["cursor", onPath("cursor"), null, has(".cursor/commands/handoff.md"), has(".cursor/skills/handoff/SKILL.md"), has(".cursor/mcp.json")],
