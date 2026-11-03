@@ -17,5 +17,41 @@
     "stop": [
       { "command": "node \"{{HOOKS_DIR}}/handoff-check.mjs\"" }
     ]
+  },
+  // Matchers above are Claude Code tool names; Codex matches them too (apply_patch answers to Edit|Write).
+  // The tools below name their tools differently, so each gets its own matchers. An event listed
+  // here replaces the shared one for that tool.
+  // Copilot: matcher must match the whole tool name (docs.github.com/en/copilot/reference/hooks-reference)
+  "copilot": {
+    "hooks": {
+      "preToolUse": [{ "matcher": "bash|powershell", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool copilot" }],
+      "postToolUse": [{ "matcher": "edit|create", "command": "node \"{{HOOKS_DIR}}/aislop-check.mjs\" --tool copilot" }]
+    }
+  },
+  "copilotcli": {
+    "hooks": {
+      "preToolUse": [{ "matcher": "bash|powershell", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool copilot" }],
+      "postToolUse": [{ "matcher": "edit|create", "command": "node \"{{HOOKS_DIR}}/aislop-check.mjs\" --tool copilot" }]
+    }
+  },
+  // Cursor (cursor.com/docs/agent/hooks)
+  "cursor": {
+    "hooks": {
+      "preToolUse": [{ "matcher": "Shell", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\"" }],
+      "postToolUse": [{ "matcher": "Write", "command": "node \"{{HOOKS_DIR}}/aislop-check.mjs\" --tool cursor" }]
+    }
+  },
+  // Antigravity (antigravity.google/docs/hooks): PostToolUse cannot send text back to the agent, so no slop check.
+  "antigravity-cli": {
+    "hooks": {
+      "preToolUse": [{ "matcher": "run_command", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool antigravity" }],
+      "postToolUse": []
+    }
+  },
+  "antigravity-ide": {
+    "hooks": {
+      "preToolUse": [{ "matcher": "run_command", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool antigravity" }],
+      "postToolUse": []
+    }
   }
 }

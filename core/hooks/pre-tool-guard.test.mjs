@@ -32,5 +32,25 @@ for (const [cmd, expectBlocked] of cases) {
   if (!ok) fail++;
   console.log(`${ok ? "ok  " : "FAIL"} ${blocked ? "BLOCK" : "ALLOW"}  ${cmd.split("\n")[0].slice(0, 60)}${r.stderr ? "  - " + r.stderr.split("\n")[0].replace("Blocked by workspace guard: ", "") : ""}`);
 }
+// Each tool sends the command in its own payload shape and reads the block in its own way
+const danger = j(["git reset --ha", "rd"]);
+const toolCases = [
+  // [name, extra args, payload, expected exit, expected stdout JSON fields or null]
+  ["codex: tool_input.command, exit 2", [], { tool_name: "Bash", tool_input: { command: danger } }, 2, null],
+  ["copilot: toolArgs as a JSON string, exit 2 + permissionDecision", ["--tool", "copilot"], { toolName: "bash", toolArgs: JSON.stringify({ command: danger }) }, 2, { permissionDecision: "deny" }],
+  ["copilot: safe command allowed", ["--tool", "copilot"], { toolName: "bash", toolArgs: JSON.stringify({ command: "git status" }) }, 0, null],
+  ["cursor: Shell tool_input.command, exit 2", [], { tool_name: "Shell", tool_input: { command: danger } }, 2, null],
+  ["antigravity: toolCall.args.CommandLine, JSON decision deny", ["--tool", "antigravity"], { toolCall: { name: "run_command", args: { CommandLine: danger, Cwd: "." } } }, 0, { decision: "deny" }],
+  ["antigravity: safe command allowed", ["--tool", "antigravity"], { toolCall: { name: "run_command", args: { CommandLine: "git status" } } }, 0, null],
+];
+for (const [name, args, payload, expectedStatus, expectedJson] of toolCases) {
+  const r = spawnSync("node", [guard, ...args], { input: JSON.stringify(payload), encoding: "utf8" });
+  let out = null;
+  try { out = r.stdout.trim() ? JSON.parse(r.stdout) : null; } catch { out = null; }
+  const jsonOk = expectedJson === null ? !r.stdout.trim() : !!out && Object.entries(expectedJson).every(([k, v]) => out[k] === v);
+  const ok = r.status === expectedStatus && jsonOk;
+  if (!ok) fail++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : `  - exit ${r.status}, stdout ${r.stdout.slice(0, 80)}`}`);
+}
 console.log(fail ? `${fail} failure(s)` : "all passed");
 process.exit(fail ? 1 : 0);

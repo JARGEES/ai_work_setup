@@ -3,6 +3,8 @@
 // Reads the hook payload from stdin (JSON; shape differs per tool), extracts the command
 // string wherever it is, and exits 2 with a reason if it matches a forbidden pattern.
 // Exit 0 = allow. Never throws: an unparseable payload is allowed through.
+// --tool antigravity: Antigravity blocks only on a JSON {"decision":"deny"} answer, so print that instead of exiting 2.
+// --tool copilot: Copilot also reads a JSON {"permissionDecision":"deny"} answer; it is printed alongside exit 2.
 
 import { readFileSync } from "node:fs";
 
@@ -24,10 +26,21 @@ const FORBIDDEN = [
   [/\b(mkfs|dd\s+if=|:\(\)\s*\{)/, "disk/format or fork bomb"],
 ];
 
+const toolFlag = process.argv.indexOf("--tool");
+const tool = toolFlag > 0 ? process.argv[toolFlag + 1] : "";
+
+// Copilot passes the tool arguments as a JSON string
+function parsedArgs(args) {
+  if (typeof args !== "string") return args;
+  try { return JSON.parse(args); } catch { return null; }
+}
+
 function extractCommand(payload) {
   if (!payload || typeof payload !== "object") return "";
   const candidates = [
-    payload.tool_input?.command,           // Claude Code
+    payload.tool_input?.command,           // Claude Code, Codex
+    parsedArgs(payload.toolArgs)?.command, // Copilot
+    payload.toolCall?.args?.CommandLine,   // Antigravity
     payload.toolInput?.command,
     payload.command,                        // generic
     payload.input?.command,
@@ -57,10 +70,15 @@ cmd = cmd.replace(/<<-?\s*['"]?([A-Za-z_]\w*)['"]?[^\n]*\n[\s\S]*?\n\1(?=\s*$|\n
 
 for (const [re, reason] of FORBIDDEN) {
   if (re.test(cmd)) {
-    process.stderr.write(
+    const message =
       `Blocked by workspace guard: ${reason}.\nCommand: ${cmd}\n` +
-      `If this is intended, ask the user for explicit permission in this session, then run it with the guard acknowledged.\n`
-    );
+      `If this is intended, ask the user for explicit permission in this session, then run it with the guard acknowledged.\n`;
+    if (tool === "antigravity") {
+      process.stdout.write(JSON.stringify({ decision: "deny", reason: message }));
+      process.exit(0);
+    }
+    if (tool === "copilot") process.stdout.write(JSON.stringify({ permissionDecision: "deny", permissionDecisionReason: message }));
+    process.stderr.write(message);
     process.exit(2);
   }
 }

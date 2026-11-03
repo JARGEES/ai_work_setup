@@ -97,6 +97,10 @@ try {
     const r = spawnSync("node", [path.join(root, "engine", "ai.mjs"), ...a], { encoding: "utf8", env: { ...process.env, HOME: parityHome, USERPROFILE: parityHome } });
     return { status: r.status, stdout: r.stdout.replace(/\x1b\[[0-9;]*m/g, "") };
   };
+  for (const f of ["hooks.jsonc", "permissions.jsonc"]) cpSync(path.join(engine, "..", "core", f), path.join(root, "core", f));
+  // the read blocks in permissions.jsonc need Codex's elevated sandbox on Windows (see the startup cases above)
+  mkdirSync(path.join(parityHome, ".codex"));
+  writeFileSync(path.join(parityHome, ".codex", "config.toml"), '[windows]\nsandbox = "elevated"\n');
   const before = aiIn("verify");
   aiIn("sync");
   const after = aiIn("verify");
@@ -112,6 +116,35 @@ try {
     ["sync gives Copilot each command as a skill", /^disable-model-invocation: true$/m.test(existsSync(path.join(parityHome, ".copilot", "skills", "plan", "SKILL.md")) ? readFileSync(path.join(parityHome, ".copilot", "skills", "plan", "SKILL.md"), "utf8") : "")],
   ];
   for (const [name, ok] of parityCases) {
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  }
+  if (after.status !== 0) console.log(after.stdout.split("\n").filter((l) => /stale|parity|fail/.test(l)).join("\n"));
+
+  // Hooks match each tool's own tool names, and Codex receives the deny rules (it drops any rule with a mid-word glob)
+  const homeFile = (rel) => existsSync(path.join(parityHome, rel)) ? readFileSync(path.join(parityHome, rel), "utf8") : "";
+  const pieces = (...s) => s.join("");
+  const codexRules = path.join(parityHome, ".codex", "rules", "rulesync.rules");
+  const hasCodex = spawnSync("codex --version", { shell: true }).status === 0;
+  const codexDecision = (cmd) => {
+    const r = spawnSync(`codex execpolicy check --rules "${codexRules}" ${cmd}`, { shell: true, encoding: "utf8" });
+    try { return JSON.parse(r.stdout).decision; } catch { return r.stdout + r.stderr; }
+  };
+  const hookCases = [
+    // [name, passes]
+    ["copilot hooks match bash and edit", /"matcher": "bash\|powershell"/.test(homeFile(".copilot/hooks/copilot-hooks.json")) && /"matcher": "edit\|create"/.test(homeFile(".copilot/hooks/copilot-hooks.json"))],
+    ["cursor hooks match Shell and Write", /"matcher": "Shell"/.test(homeFile(".cursor/hooks.json")) && /"matcher": "Write"/.test(homeFile(".cursor/hooks.json"))],
+    ["antigravity guard matches run_command and answers in JSON", /"matcher": "run_command"/.test(homeFile(".gemini/config/hooks.json")) && homeFile(".gemini/config/hooks.json").includes("--tool antigravity")],
+    ["antigravity gets no slop check it cannot report", !homeFile(".gemini/config/hooks.json").includes("aislop-check")],
+    ["codex gets no dropped permission rule but the root deletes", !/gap +codex permissions: .*\(allow\)/.test(after.stdout) && /gap +codex permissions: .*\(deny\).*\(x3\)/.test(after.stdout)],
+  ];
+  if (hasCodex) hookCases.push(
+    ["codex forbids force-deleting a branch", codexDecision(pieces("git branch -", "D topic")) === "forbidden"],
+    ["codex forbids a hard reset", codexDecision(pieces("git reset --ha", "rd")) === "forbidden"],
+    ["codex still allows git status", codexDecision("git status") === "allow"],
+  );
+  else console.log("skip codex execpolicy cases (codex not on PATH)");
+  for (const [name, ok] of hookCases) {
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
   }
