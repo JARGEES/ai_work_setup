@@ -8,7 +8,7 @@
 //
 // Requires: Node >= 22 and `rulesync` on PATH (npm i -g rulesync). No other dependencies.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
@@ -482,25 +482,98 @@ function codexWindowsSandboxProblem(configToml) {
     : null;
 }
 
-function cmdVerify() {
-  const marker = "Working with me"; // heading of core/rules/00-identity.md
-  const has = (p) => existsSync(path.join(HOME, p));
-  const contains = (p, s) => has(p) && readFileSync(path.join(HOME, p), "utf8").includes(s);
+// Which harness owns a generated home path, and which harness a rulesync warning is about.
+const HARNESS_DIRS = { claude: [".claude", ".claude.json"], codex: [".codex", ".agents"], gemini: [".gemini"], copilot: [".copilot"], cursor: [".cursor"] };
+const HARNESS_LABELS = { claude: "Claude Code", codex: "Codex CLI", gemini: "Antigravity CLI", copilot: "Copilot", cursor: "Cursor" };
+const HARNESS_BINS = { claude: ["claude"], codex: ["codex"], gemini: ["gemini", "agy"], copilot: ["copilot"], cursor: ["cursor"] };
+const harnessOfPath = (rel) => Object.keys(HARNESS_DIRS).find((h) => HARNESS_DIRS[h].includes(rel.split("/")[0])) ?? null;
+function harnessOfWarning(line) {
+  for (const [h, ids] of Object.entries(HARNESS)) if (ids.some((id) => line.includes(`'${id}'`) || new RegExp(`\\bfor ${id}\\b`).test(line))) return h;
+  return Object.keys(HARNESS_LABELS).find((h) => line.includes(HARNESS_LABELS[h])) ?? null;
+}
+
+// rulesync --global ignores --output-roots, so each feature is generated into its own throwaway home.
+function generateHome(home, roots, targets, feature) {
+  return new Promise((resolve) => {
+    const child = spawn("rulesync", ["generate", "--global", "--input-roots", ...roots, "--targets", targets.join(","), "--features", feature],
+      { cwd: path.join(P.build, "global"), env: { ...process.env, HOME: home, USERPROFILE: home }, shell: process.platform === "win32" });
+    let out = "";
+    child.stdout.on("data", (d) => { out += d; });
+    child.stderr.on("data", (d) => { out += d; });
+    child.on("close", (status) => resolve({ status, out }));
+  });
+}
+
+// Every file `ai sync` would write, per harness and feature, compared with this home; plus every part rulesync
+// says it skipped. Two passes: the first finds the files, the second regenerates on top of copies of the live
+// ones, so files rulesync merges into (settings.json, config.toml) compare exactly.
+async function parityReport(targets) {
+  const roots = [stageCore("global", path.join(P.core, "hooks"))];
+  const overlay = path.join(P.local, "overlay");
+  if (existsSync(overlay)) roots.push(overlay);
+  const base = path.join(P.build, "verify");
+  rmSync(base, { recursive: true, force: true });
+  const homeOf = (pass, feature) => path.join(base, pass, feature);
+  const first = await Promise.all(CONFIG.features.map((f) => { mkdirSync(homeOf("first", f), { recursive: true }); return generateHome(homeOf("first", f), roots, targets, f); }));
+  for (const [i, f] of CONFIG.features.entries()) {
+    if (first[i].status !== 0) die(`rulesync generate failed for ${f}:\n${first[i].out}`);
+    for (const file of walk(homeOf("first", f))) {
+      const rel = path.relative(homeOf("first", f), file);
+      const live = path.join(HOME, rel);
+      if (existsSync(live)) { mkdirSync(path.dirname(path.join(homeOf("second", f), rel)), { recursive: true }); cpSync(live, path.join(homeOf("second", f), rel)); }
+    }
+    mkdirSync(homeOf("second", f), { recursive: true });
+  }
+  const second = await Promise.all(CONFIG.features.map((f) => generateHome(homeOf("second", f), roots, targets, f)));
+  const norm = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
+  const cells = {}, stale = [], gaps = [];
+  const cellOf = (h, f) => (cells[`${h}/${f}`] ??= { files: 0, stale: 0, gaps: 0 });
+  for (const [i, f] of CONFIG.features.entries()) {
+    if (second[i].status !== 0) die(`rulesync generate failed for ${f}:\n${second[i].out}`);
+    for (const file of walk(homeOf("first", f))) {
+      const rel = fwd(path.relative(homeOf("first", f), file));
+      const h = harnessOfPath(rel);
+      const cell = cellOf(h, f);
+      cell.files++;
+      const live = path.join(HOME, rel);
+      if (!existsSync(live) || norm(live) !== norm(path.join(homeOf("second", f), rel))) { cell.stale++; stale.push({ h, f, rel }); }
+    }
+    // a skip names one glob or command per line; strip that so repeats collapse into one gap with a count
+    const seen = new Map();
+    for (const line of first[i].out.split(/\r?\n/).filter((l) => /skip|not support|only in project scope|not enforced/i.test(l))) {
+      const text = line.trim().replace(/\{[^}]*\}|"[^"]*"/g, "…");
+      const h = harnessOfWarning(line);
+      const key = `${h}|${text}`;
+      if (!seen.has(key)) { seen.set(key, { h, f, text, count: 0 }); gaps.push(seen.get(key)); cellOf(h, f).gaps++; }
+      seen.get(key).count++;
+    }
+  }
+  return { cells, stale, gaps };
+}
+
+async function cmdVerify() {
+  ensureRulesync();
+  const targets = machineTargets();
+  const harnesses = Object.keys(HARNESS).filter((h) => HARNESS[h].some((t) => targets.includes(t)));
   const onPath = (bin) => spawnSync(bin, ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).status === 0;
-  const rows = [
-    ["claude", onPath("claude"), contains(".claude/CLAUDE.md", marker), has(".claude/commands/handoff.md"), has(".claude/skills/handoff/SKILL.md"), has(".claude.json")],
-    ["codex", onPath("codex"), contains(".codex/AGENTS.md", marker), has(".agents/skills/resume/SKILL.md"), has(".agents/skills/handoff/SKILL.md"), has(".codex/config.toml")],
-    ["gemini", onPath("gemini") || onPath("agy"), contains(".gemini/GEMINI.md", marker), has(".gemini/antigravity-cli/global_workflows/handoff.md"), has(".gemini/antigravity-cli/skills/handoff/SKILL.md"), has(".gemini/config/mcp_config.json")],
-    ["copilot", onPath("copilot"), contains(".copilot/copilot-instructions.md", marker), null, has(".copilot/skills/handoff/SKILL.md"), has(".copilot/mcp-config.json")],
-    ["cursor", onPath("cursor"), null, has(".cursor/commands/handoff.md"), has(".cursor/skills/handoff/SKILL.md"), has(".cursor/mcp.json")],
-  ];
-  const cell = (v) => v === null ? c.dim("  n/a ") : v ? c.green("  yes ") : c.red("  no  ");
+  const { cells, stale, gaps } = await parityReport(targets);
+  const cell = (h, f) => {
+    const x = cells[`${h}/${f}`];
+    if (!x?.files) return c.dim(" none ");
+    if (x.stale) return c.red(" stale");
+    return x.gaps ? c.yellow(" part ") : c.green("  ok  ");
+  };
   log(c.bold("ai verify") + c.dim(`  node ${process.versions.node}  home ${fwd(HOME)}`));
-  log(c.dim("  harness   cli-on-path  rules  command  skill   mcp"));
-  for (const [h, cli, rules, cmd, skill, mcp] of rows) log(`  ${h.padEnd(9)} ${cell(cli)}      ${cell(rules)}${cell(cmd)} ${cell(skill)} ${cell(mcp)}`);
+  log(c.dim(`  harness   cli  ${CONFIG.features.map((f) => f.slice(0, 6).padStart(6)).join(" ")}`));
+  for (const h of harnesses) log(`  ${h.padEnd(9)} ${HARNESS_BINS[h].some(onPath) ? c.green("yes") : c.red("no ")}  ${CONFIG.features.map((f) => cell(h, f)).join(" ")}`);
+  for (const s of stale) log(`  ${c.red("stale")} ${s.h} ${s.f}: ${s.rel}`);
+  for (const g of gaps) log(`  ${c.yellow("gap  ")} ${g.h ?? "?"} ${g.f}: ${g.text}${g.count > 1 ? c.dim(` (x${g.count})`) : ""}`);
+  log(`  parity: ${stale.length} stale file(s), ${gaps.length} gap(s)${stale.length ? " - run `ai sync`" : ""}`);
+  let startupFail = false;
   const codexConfig = path.join(HOME, ".codex", "config.toml");
   if (process.platform === "win32" && existsSync(codexConfig)) {
     const problem = codexWindowsSandboxProblem(readFileSync(codexConfig, "utf8"));
+    startupFail = !!problem;
     log(c.dim("  startup checks"));
     log(problem ? `  ${c.red("fail ")} codex: ${problem}` : `  ${c.green("ok   ")} codex: no known startup problem`);
   }
@@ -508,8 +581,8 @@ function cmdVerify() {
   log(c.dim(`  machine.jsonc: ${m ? `harnesses=${(m.harnesses ?? []).join(",") || "(all)"}` : "absent -> syncing all harnesses"}`));
   const secrets = path.join(P.local, "secrets.env");
   log(c.dim(`  secrets.env  : ${existsSync(secrets) ? "present" : "absent (copy bootstrap/secrets.example.env)"}`));
-  log(c.dim("  'rules: no' for a harness you use means `ai sync` has not run (or the harness is excluded in machine.jsonc)."));
-  log(c.dim("  'n/a' = that harness has no user-scope file for the primitive; it gets it via project scope."));
+  log(c.dim("  ok = every file is current; part = current, but rulesync could not express something (see gap lines); none = the tool gets nothing for it at user scope."));
+  if (stale.length || startupFail) process.exit(1);
 }
 
 
@@ -801,7 +874,7 @@ switch (cmd) {
   case "import-mcp": cmdImportMcp(args); break;
   case "list": cmdList(args); break;
   case "validate": cmdValidate(); break;
-  case "verify": case "doctor": cmdVerify(); break;
+  case "verify": case "doctor": await cmdVerify(); break;
   default:
     log(`ai - agentic workspace engine  (${fwd(AI_HOME)})
 

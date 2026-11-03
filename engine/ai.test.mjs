@@ -88,6 +88,31 @@ try {
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
   }
+
+  // verify compares every file rulesync would write with the home, per tool and feature, and lists what rulesync skipped
+  write("core/rules/00-identity.md", '---\nroot: true\ntargets: ["*"]\ndescription: "identity"\n---\n\n# Working with me\n');
+  const parityHome = path.join(root, "parity-home");
+  mkdirSync(parityHome);
+  const aiIn = (...a) => {
+    const r = spawnSync("node", [path.join(root, "engine", "ai.mjs"), ...a], { encoding: "utf8", env: { ...process.env, HOME: parityHome, USERPROFILE: parityHome } });
+    return { status: r.status, stdout: r.stdout.replace(/\x1b\[[0-9;]*m/g, "") };
+  };
+  const before = aiIn("verify");
+  aiIn("sync");
+  const after = aiIn("verify");
+  writeFileSync(path.join(parityHome, ".claude", "skills", "handoff", "SKILL.md"), "edited by hand\n");
+  const edited = aiIn("verify");
+  const parityCases = [
+    // [name, passes]
+    ["verify reports an unsynced home as stale and exits 1", before.status === 1 && /stale +claude skills: \.claude\/skills\/handoff\/SKILL\.md/.test(before.stdout)],
+    ["verify passes on a freshly synced home", after.status === 0 && after.stdout.includes("parity: 0 stale file(s)")],
+    ["verify names a file changed after sync", edited.status === 1 && /stale +claude skills: \.claude\/skills\/handoff\/SKILL\.md/.test(edited.stdout)],
+    ["verify lists what a tool cannot receive", /gap +cursor rules: .*only in project scope/.test(after.stdout)],
+  ];
+  for (const [name, ok] of parityCases) {
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  }
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
