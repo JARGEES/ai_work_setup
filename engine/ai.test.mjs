@@ -113,6 +113,16 @@ try {
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
   }
+
+  // rulesync ships a major version every day or two, and each changes what every tool receives
+  const configFile = path.join(root, "engine", "config.json");
+  const config = readFileSync(configFile, "utf8");
+  writeFileSync(configFile, JSON.stringify({ ...JSON.parse(config), rulesync: "0.0.1" }));
+  const pinned = spawnSync("node", [path.join(root, "engine", "ai.mjs"), "sync"], { encoding: "utf8", env: { ...process.env, HOME: parityHome, USERPROFILE: parityHome } });
+  writeFileSync(configFile, config);
+  const pinOk = pinned.status === 1 && pinned.stderr.includes("npm i -g rulesync@0.0.1");
+  if (!pinOk) fail++;
+  console.log(`${pinOk ? "ok  " : "FAIL"} a rulesync version other than the pinned one stops sync`);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

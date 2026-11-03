@@ -25,15 +25,17 @@ node --version
 RC="$HOME/.bashrc"; [ -n "${ZSH_VERSION:-}" ] || [ "$(basename "${SHELL:-}")" = "zsh" ] && RC="$HOME/.zshrc"
 grep -q 'fnm env' "$RC" 2>/dev/null || { printf '\n# fnm (Node version manager)\neval "$(fnm env --use-on-cd --shell %s)"\n' "$(basename "$RC" | sed 's/^\.//; s/rc$//')" >> "$RC"; echo "added fnm to $RC"; }
 
-step "rulesync"
-has rulesync || npm install -g rulesync >/dev/null
-rulesync --version
-
 step "workspace repo -> $DEST"
 if [ -f "$DEST/engine/ai.mjs" ]; then git -C "$DEST" pull --ff-only
 elif [ -n "$REPO" ]; then git clone "$REPO" "$DEST"
 else echo "No workspace at $DEST and AI_REPO not set. Re-run with AI_REPO=https://github.com/JARGEES/ai_work_setup.git"; exit 1; fi
 chmod +x "$DEST/ai.sh" "$DEST/bootstrap/install.sh" 2>/dev/null || true
+
+# after the clone: the workspace pins the rulesync version in engine/config.json
+step "rulesync"
+WANT="$(cd "$DEST" && node -p "require('./engine/config.json').rulesync")"
+[ "$(rulesync --version 2>/dev/null)" = "$WANT" ] || npm install -g "rulesync@$WANT" >/dev/null
+rulesync --version
 
 step "local/ (machine-only files)"
 mkdir -p "$DEST/local"

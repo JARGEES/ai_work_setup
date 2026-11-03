@@ -33,14 +33,17 @@ if (-not (Select-String -InputObject (Get-Content $PROFILE -ErrorAction Silently
   Write-Host "added fnm to $PROFILE"
 }
 
-Step "rulesync"
-if (-not (Has rulesync)) { npm install -g rulesync | Out-Null }
-rulesync --version
-
 Step "workspace repo -> $Dest"
 if (Test-Path (Join-Path $Dest "engine\ai.mjs")) { git -C $Dest pull --ff-only }
 elseif ($Repo) { git clone $Repo $Dest }
 else { throw "No workspace at $Dest and no repo URL given. Re-run with -Repo https://github.com/JARGEES/ai_work_setup.git (or set AI_REPO)." }
+
+# after the clone: the workspace pins the rulesync version in engine/config.json
+Step "rulesync"
+$want = (Get-Content (Join-Path $Dest "engine\config.json") -Raw | ConvertFrom-Json).rulesync
+$have = if (Has rulesync) { rulesync --version } else { "" }
+if ($have -ne $want) { npm install -g "rulesync@$want" | Out-Null }
+rulesync --version
 
 Step "local/ (machine-only files)"
 $local = Join-Path $Dest "local"

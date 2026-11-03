@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install -g rulesync
+      - run: npm install -g "rulesync@$(node -p "require('./engine/config.json').rulesync")"
       - run: npm install -g aislop@0.18.1
       - name: guard hook tests
         run: node core/hooks/pre-tool-guard.test.mjs

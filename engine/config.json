@@ -1,3 +1,4 @@
 {
-  "features": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"]
+  "features": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"],
+  "rulesync": "43.5.0"
 }

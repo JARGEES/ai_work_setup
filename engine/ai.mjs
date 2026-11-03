@@ -99,8 +99,11 @@ function ensureRulesync() {
   const major = Number(process.versions.node.split(".")[0]);
   if (major < 22) die(`Node ${process.versions.node} detected; rulesync needs Node >= 22. Use the ai.ps1 / ai.sh wrapper (it activates fnm) or install Node 22.`);
   const r = spawnSync("rulesync", ["--version"], { encoding: "utf8", shell: process.platform === "win32" });
-  if (r.status !== 0) die("rulesync not found. Install with: npm i -g rulesync");
-  return r.stdout.trim();
+  if (r.status !== 0) die(`rulesync not found. Install with: npm i -g rulesync@${CONFIG.rulesync}`);
+  // every rulesync major changes what some tool receives, so all machines run the version engine/config.json pins
+  const ver = r.stdout.trim();
+  if (ver !== CONFIG.rulesync) die(`rulesync ${ver} is installed; this workspace is tested with ${CONFIG.rulesync}. Install it with: npm i -g rulesync@${CONFIG.rulesync}`);
+  return ver;
 }
 function parseArgs(argv) {
   const out = { _: [], flags: {} };
