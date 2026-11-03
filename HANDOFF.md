@@ -1,73 +1,66 @@
 # HANDOFF
-updated: 2026-11-03T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: fix/verify-codex-sandbox   head: see `git log -1`
+updated: 2026-11-03T18:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/verify-parity   head: see `git log -1`
 
 ## Goal
-Make this workspace the best multi-agent coding setup across Claude Code, Codex, Gemini, Copilot and Cursor, with agents that do not produce AI code slop. Concretely: rules that keep changes surgical, a skill that learns the user's coding style from their own edits, a deterministic slop check on every agent edit and in CI, and evals that prove a skill actually helps. Then roll the setup out to every machine the user works on.
+The whole workspace - rules, skills, commands (shape/design/plan/...), subagents, hooks, MCP, permissions, profiles, library items such as the REA pack, council - must work the same in every AI tool and surface (Claude Code CLI and desktop, Codex CLI/desktop/IDE, Antigravity CLI and desktop, Copilot CLI and VS Code, Cursor) on every machine, independent of the model behind it. Where a tool has no equivalent, `ai verify` names the gap. End state: one command (`ai connect`, planned) run from any terminal in a project connects every installed tool, then `/resume` (`$resume` in Codex) continues the task.
 
 ## Status
-- Surgical-change rules in `core/rules/30-quality.md` (cee502f) - done, synced on the Danny PC
-- `learn-style` skill, adapted from mattpocock/skills `retro` (e2b9958) - done; never run on a real session
-- learn-style scopes + walk-through (2b4a9c1..897a0a7) - done, merged to main and pushed 2026-10-29, synced on the Danny PC: every lesson tagged global or project, one-by-one confirmation of exact text before writing, global one-language lessons in `core/rules/60-style-<lang>.md`; `ai add rule --globs` now makes file-scoped core rules non-root (2b4a9c1)
-- aislop post-edit hook `core/hooks/aislop-check.mjs` + PR-only CI gate (9c4a148) - done; aislop 0.18.1 installed globally on the Danny PC 2026-10-24, and the configured hook command reports findings when run directly. It did not fire inside the session that was already running when the hook was added; confirm in a new session.
-- caliper eval `evals/learn-style.eval.yaml` (07c48c7) - spec valid; never run against a model (costs tokens)
-- Bootstrap fixes for fresh Windows / PowerShell 5.1 machines (b0fbec2, c4f2240, 06df609, 26095da) - done, tested on the Danny PC only
-- DanielMi station (`rdwrazure-gvjav`) setup - done 2026-10-25: installer reached "Done.", `ai verify` shows rules, skill and mcp `yes` for every tool; `$HOME\ai` is a junction to `C:\personal\ai_work_setup`. `local/secrets.env` was created from the example and still needs values. The claude and cursor CLIs are not installed there (the Claude desktop app is used). codex-cli 0.166.0 is installed (2026-11-03) and `~/.codex/config.toml` has a hand-added `[windows] sandbox = "elevated"` (backup: `~/.codex/config.toml.bak-2026-11-03`); Codex started with it on 2026-11-03 (GPT-6-Astra, in `C:\personal\BreakingNewsGlobal`).
-- `ai verify` startup check for Codex on Windows (branch `fix/verify-codex-sandbox`, unpushed, not merged) - done and tested on the DanielMi station: fails when `~/.codex/config.toml` has deny-read filesystem rules but no elevated Windows sandbox, which made `codex` refuse to start with "windows unelevated restricted-token sandbox cannot enforce deny-read restrictions directly".
-- Commands as Codex skills (same branch) - done, tested with a sync into a scratch home, NOT yet synced into the real home: codex-cli 0.166.0 does not list the `~/.codex/prompts/*.md` commands rulesync writes, so `stageCore` also stages every command as a skill with `targets: ["codexcli"]` and `disable-model-invocation: true` (rulesync turns that into `agents/openai.yaml` `allow_implicit_invocation: false`). In Codex they are `$plan`, `$resume`, ... or picked from `/skills`. Commands named like a skill (`handoff`, `council`) are skipped; the skill covers them. The verify "command" column for codex now checks `~/.agents/skills/resume/SKILL.md`.
-- `C:\personal\BreakingNewsGlobal` on the DanielMi station has only `ai/rulesync/rules/project.md` and no generated tool files; `ai regen` has not been run there.
-- Stations section in `core/rules/20-handoff.md` (46101b3) - done, synced on the DanielMi station
-- Second machine setup - not started
+Plan agreed with the user 2026-11-03 (9 steps); steps 1-5 done on the DanielMi station:
+1. Codex fix merged: `fix/verify-codex-sandbox` -> `main` (2943fd1) -> `feat/rea-pack` (81a4a3e); synced. Codex startup check in verify; every command staged as a skill for Codex (`$plan`, `$resume`, ...). Not pushed: `git fetch` failed with "Empty reply from server".
+2. `ai verify` parity check (16e51ee) - done: regenerates each feature into a throwaway home, compares every file with the real home per tool x feature, lists every part rulesync skipped, exits 1 on a stale file or a failed startup check. Live run: 0 stale, 12 gaps, ~33 s.
+3. rulesync pinned to 43.5.0 in `engine/config.json` (37d57e4) - done: engine refuses another version; installers (after the clone) and CI install the pinned one. Output of 32.0.0 vs 43.5.0 diffed on scratch homes first: same 146 files; 43.5.0 adds Copilot's guard/slop hooks and fixes Antigravity hook and MCP formats. Installed globally on DanielMi.
+4. Antigravity desktop (`antigravity-ide`) is a target (acd9c2a) - done: it now gets `~/.gemini/config/skills`.
+5. Commands as skills for Copilot too (d37424d) - done, global scope only: `["codexcli","copilot","copilotcli"]`; projects keep Copilot's real command files.
+6. Portable hooks per tool - not started.
+7. Profiles and REA in every tool (`ai regen` on a test project, check each tool's project files) - not started.
+8. `ai connect` - not started.
+9. README and `docs/` - not started; `docs/` still describes the old verify table.
+- `feat/verify-parity` (steps 2-5) is not merged into `main` or `feat/rea-pack`, and nothing is pushed. `feat/rea-pack` (REA profile, 8a09040 + aa8e3bd) is still not merged into `main`; `feat/verify-parity` was branched from it.
+- DanielMi station (`rdwrazure-gvjav`): `$HOME\ai` is a junction to `C:\personal\ai_work_setup`; codex-cli 0.166.0 runs with a hand-added `[windows] sandbox = "elevated"` in `~/.codex/config.toml` (backup `config.toml.bak-2026-11-03`); rulesync 43.5.0 global; `local/secrets.env` exists. A worktree of `main` sits at `C:\personal\ai_work_setup-verify` (can be removed).
+- `C:\personal\BreakingNewsGlobal` has only `ai/rulesync/rules/project.md`; `ai regen` has never run there, so no tool sees its project rules.
+- Older items unchanged: learn-style never run on a real session; caliper eval never run against a model; second machine not set up.
 
 ## Decisions
-- Adopt existing tools instead of writing our own: Karpathy CLAUDE.md lines, mattpocock `retro`, aislop, caliper - the user asked for widely used options; all MIT.
-- learn-style needs 2+ pieces of evidence per pattern and writes only approved items; mechanical patterns become checks, not prose - matches the user's "nothing written without my yes" rule.
-- The hook wraps `aislop scan --json --include <files>` instead of `aislop hook install --claude` - that installer writes Claude-only settings outside our source of truth; ours is generated for every tool by rulesync.
-- The hook reports only findings on the lines the edit changed - otherwise every edit to an old file nags about code the agent did not write.
-- Telemetry is forced off (`AISLOP_NO_TELEMETRY=1` in the hook and CI; `telemetry.enabled: false` in the project template) - aislop reports usage by default.
-- CI gates only the files a PR changes (`aislop ci --changes --base`) - a full gate fails on existing code (`~/ai` scores 69 against the default bar of 70).
-- Codex on Windows keeps the deny-read rules and uses the elevated sandbox instead of dropping the rules for Codex - the user chose protection over a setup-free start (2026-11-03). The setting is per machine for now: `core/overrides/` is not wired into the engine, and `ai sync` (rulesync) keeps the hand-added key. Writing it from the engine when `machine.jsonc` says `"os": "windows"` was offered but not requested.
-- The startup check reads config only; it never launches a tool - `codex sandbox -- cmd /c echo` hung for 90s+ waiting on the elevated setup's admin prompt. An "running as administrator" check was left out: the shell running `ai verify` says nothing about the shell Codex is started from.
-- caliper specs live in a top-level `evals/` folder, not inside the skill folders - sync would otherwise copy them into every tool's skill folder.
-- An existing clone elsewhere is linked to `~/ai` with a junction, not moved - the profile lines and skills hard-code `~/ai`.
-- BOM handling is in the engine's `stripJsonc`, not the installer - it also covers files saved from Notepad.
-- learn-style stays one command with a scope tag per lesson - the user chose this over separate learn-global / learn-local commands.
-- Global one-language lessons go to `core/rules/60-style-<lang>.md` (root: false, globs), not `library/rules/stack/` - library rules only reach projects whose profile selects them, and `ai sync` never ships library. Verified 2026-10-28 with a global sync into a scratch home: Claude gets `~/.claude/rules/*.md` with `paths:`, Copilot `~/.copilot/instructions` with `applyTo:`, Codex folds it into `~/.codex/AGENTS.md` (always on), Gemini ignores non-root rules in global mode, Cursor has no global rules. In projects every tool gets it after `ai regen`.
-- Global mechanical lessons become a rule line plus an offer to add the check to the current project - no linter config is shared across projects.
+- verify derives the parity table from rulesync itself (generate per feature into a temp HOME, compare), not from a hand list of files - a list goes stale with every tool change, which is how verify missed both Codex failures. Only path prefix -> tool (`HARNESS_DIRS`) and tool display names (`HARNESS_LABELS`) are hand-kept.
+- rulesync `--global` ignores `--output-roots`, so verify and tests point HOME/USERPROFILE at a temp folder.
+- A second pass regenerates on top of copies of the live files so files rulesync merges into (settings.json, config.toml) compare exactly.
+- Pin 43.5.0 although it was released the same day: rulesync ships a major every 1-2 days (32 -> 43.5 in 3 weeks) and 43.5.0 is the release validated against codex 0.166.0. Change the pin only after diffing output on a scratch home.
+- Commands become skills (`disable-model-invocation: true` -> Codex `allow_implicit_invocation: false`) for tools without commands; a command named like a skill is skipped (the skill covers it). Rejected: rulesync `--simulate-commands` (prompt text like `s/plan`, not real entries).
+- Codex on Windows keeps deny-read rules and uses the elevated sandbox (user's choice 2026-11-03); the key is per machine, `ai sync` keeps it. Writing it from the engine for `"os": "windows"` was offered, not requested.
+- The startup check reads config only and never launches a tool - `codex sandbox -- cmd /c echo` hung 90 s+ on the elevated setup's admin prompt. No "running as administrator" check: verify's shell says nothing about the shell Codex starts from.
+- Earlier decisions (aislop wrapping, telemetry off, CI scope, caliper in `evals/`, `~/ai` junction, BOM in `stripJsonc`, learn-style scopes, `60-style-<lang>.md`) stand; see git history of this file.
 
 ## Tried & failed
-- `aislop ci --include ...` - `ci` ignores `--include` and scans the whole repo; use `scan --include` for scoped checks and `ci --changes --base` for PRs.
-- The README's one-liner `irm .../install.ps1 | iex` - 404, because the repo is private. Fixed in 26095da: clone, then run the installer.
-- `fnm install 22 2>$null` under `$ErrorActionPreference = "Stop"` - PowerShell 5.1 turned fnm's warning ("Version already installed") into a terminating error. Fixed in b0fbec2.
-- `Add-Content $PROFILE` on a fresh account - "Could not find a part of the path ...\Documents\WindowsPowerShell\...". Fixed in c4f2240.
-- `Set-Content -Encoding utf8` in PS 5.1 writes a BOM, and the engine failed with `Unexpected token` reading `local/machine.jsonc`. Fixed in 06df609, with a regression test.
-- Writing `\uFEFF`, `\a` or `\b` through Python heredocs, sed or the Edit tool inserted the literal characters instead of the escape. Write such text with Node and `String.fromCharCode(92)`, then scan for control characters.
+- Codex commands in `~/.codex/prompts/*.md` (rulesync's codexcli commands output, still in 43.5.0) - codex-cli 0.166.0 does not list them; OpenAI docs mark custom prompts deprecated in favour of skills.
+- `rulesync generate --global --output-roots <dir>` - writes into the real home, not `<dir>`.
+- `node -p "require('$DEST/engine/config.json')"` in Git Bash on Windows - Windows node cannot resolve `/c/...`; `cd "$DEST"` first and require a relative path.
+- Earlier entries (aislop `ci --include`, `irm | iex`, PS 5.1 fnm/Add-Content/BOM, escape characters through sed/Edit) still apply; see git history of this file.
 
 ## Open questions
-- Run the caliper eval against a model? Each run costs tokens. (blocks next step 7)
-- Merge or drop `feat/gemini-cli-target` (08fef76, unpushed)? Until it is merged, Gemini CLI commands and settings are not regenerated by sync. (blocks nothing listed)
+- Push `main`, `feat/rea-pack` and `feat/verify-parity`? Needs a working network (fetch failed) and the user's yes. (blocks other stations getting steps 1-5)
+- Merge `feat/rea-pack` into `main`? (blocks a clean merge of `feat/verify-parity`, which contains it)
+- `feat/gemini-cli-target` (08fef76, unpushed): rulesync 43.5.0 has no Gemini CLI target any more (Antigravity CLI replaced it) - probably drop it. Not verified.
 
 ## Next steps
-1. On every other station (DanielMi, second machine): `git -C "$HOME\ai" pull --ff-only`, then `& "$HOME\ai\ai.ps1" sync`. Existing projects need `ai regen` to pick up new core rules.
-2. On the DanielMi station: the user fills in `$HOME\ai\local\secrets.env` (the agent must not read or write it). Done when a new terminal loads it without errors.
-3. On DanielMi: have an agent create a file containing an empty `try/catch` in any git repo; done when the agent receives an `aislop: N finding(s)` message.
-4. On the Danny PC, in a NEW Claude Code session: have the agent write a file with an empty `try/catch` in a git repo; done when it receives an `aislop:` message. (aislop is already installed there.)
-5. Second machine: follow README "5-minute start". If it already has a clone elsewhere, link it with a junction to `$HOME\ai`, then run the installer and `npm i -g aislop@0.18.1`.
-6. After the next long session, run `/learn-style` and check that its proposals cite two pieces of evidence each, carry a scope tag, and that each kept lesson is walked through before anything is written.
-7. Optional: `uvx --from caliper-eval==0.19.1 caliper run evals/learn-style.eval.yaml --k 1` (only after the user says yes to the cost).
-8. Optional cleanup: delete the merged local branches `feat/anti-slop-loop`, `fix/bootstrap-ps51-stderr`, `fix/bootstrap-fresh-machine` and `feat/learn-style-scope` (ask first).
+1. Step 6, portable hooks: find each tool's tool names for shell and file edits (Codex, Copilot, Cursor, Antigravity) and how rulesync 43.5.0 maps `matcher`; make `pre-tool-guard` and `aislop-check` fire in each; add a test per tool. Fix the Codex permission rules rulesync drops (`git branch -D*` etc. -> `git branch -D *`) - verify lists them under `gap codex permissions`.
+2. Step 7: `ai init` a scratch project with the `reverse-engineering` profile; check REA's MCP server and skill land in every tool's project files.
+3. Step 8: `ai connect` - pull, sync, regen (or offer init), verify, then print the resume command per tool.
+4. Step 9: update README and `docs/` (verify table, pinned rulesync, Antigravity desktop, commands as skills).
+5. In `C:\personal\BreakingNewsGlobal`: `ai regen`, review, commit.
 
 ## Verify
-Run from `~/ai` with Node 22 (`ai.ps1` and `ai.sh` switch to it through fnm). All of these passed on 2026-10-29 at 897a0a7:
+Run from `~/ai` with Node 22. All passed on 2026-11-03 at d37424d on the DanielMi station:
 - `./ai.sh validate` - expected: `validate: ok (0 warning(s))`
-- `node engine/ai.test.mjs` - expected: `all passed` (13 cases; the 4 Codex sandbox cases run on Windows only, and the 4 staging cases need rulesync on PATH)
+- `node engine/ai.test.mjs` - expected: `all passed` (20 cases, ~4-5 min; needs rulesync 43.5.0 on PATH; the 4 Codex sandbox cases run on Windows only)
 - `node core/hooks/pre-tool-guard.test.mjs` - expected: `all passed`
-- `node core/hooks/aislop-check.test.mjs` - expected: `all passed` (7 cases); needs aislop on PATH or `AISLOP_BIN`, otherwise the cases that expect a report fail
-- `uvx --from caliper-eval==0.19.1 caliper validate evals/learn-style.eval.yaml` - expected: `OK Spec is valid`
-- `./ai.sh verify` - expected: rules, skill and mcp show `yes` for every tool
+- `node core/hooks/aislop-check.test.mjs` - expected: `all passed`; needs aislop on PATH or `AISLOP_BIN`
+- `./ai.sh verify` - expected: exit 0, `parity: 0 stale file(s), 12 gap(s)`, `ok codex: no known startup problem`
 
 ## Danger zones
-- The global hook path is an absolute path into the `~/ai` checkout (`.../ai/core/hooks/aislop-check.mjs`). Checking out a branch without that file makes the hook error on every edit.
-- `bootstrap/install.ps1` - runs under `$ErrorActionPreference = "Stop"` on PowerShell 5.1, where native-program warnings, missing folders and BOMs have each broken it. Test changes in `powershell.exe` 5.1, not pwsh 7.
-- `engine/ai.mjs` `stripJsonc` - every config file is read through it; keep `engine/ai.test.mjs` passing.
-- Hooks run plain `node` and `aislop` from the PATH the agent app was started with. If only fnm provides Node 22, apps may not see it. The Danny PC now has system Node 24.22.1 (winget `OpenJS.NodeJS.LTS`, 2026-10-24); the README new-machine steps now install it before cloning. `ai.ps1`/`ai.sh` remain the safe way to run the engine.
-- Copilot skips matcher hooks (the guard and slop hooks). Cursor and Codex tool names may not match `Edit|Write|MultiEdit`; only Claude has been tested.
+- The global hook paths are absolute paths into the `~/ai` checkout. Checking out a branch without those files makes the hooks error on every edit.
+- `bootstrap/install.ps1` runs under `$ErrorActionPreference = "Stop"` on PowerShell 5.1; test changes in `powershell.exe` 5.1. The rulesync step now runs after the clone because it reads `engine/config.json`.
+- `engine/ai.mjs` `stripJsonc` - every config file is read through it.
+- `HARNESS` in `engine/ai.mjs` drives sync targets, project targets and verify rows; `HARNESS_DIRS` must cover every top-level home folder a target writes, or verify reports its files under `null`.
+- Changing the rulesync pin changes every tool's files on every machine at the next sync.
+- Hooks run plain `node`/`aislop` from the PATH the agent app started with.
+- Hook matchers are Claude Code tool names (`Bash`, `Edit|Write|MultiEdit`); only Claude Code is proven (step 6).
