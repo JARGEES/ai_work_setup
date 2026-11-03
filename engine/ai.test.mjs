@@ -108,6 +108,7 @@ try {
     ["verify passes on a freshly synced home", after.status === 0 && after.stdout.includes("parity: 0 stale file(s)")],
     ["verify names a file changed after sync", edited.status === 1 && /stale +claude skills: \.claude\/skills\/handoff\/SKILL\.md/.test(edited.stdout)],
     ["verify lists what a tool cannot receive", /gap +cursor rules: .*only in project scope/.test(after.stdout)],
+    ["sync gives Antigravity desktop its skills", existsSync(path.join(parityHome, ".gemini", "config", "skills", "handoff", "SKILL.md"))],
   ];
   for (const [name, ok] of parityCases) {
     if (!ok) fail++;

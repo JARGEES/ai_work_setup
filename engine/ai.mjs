@@ -37,7 +37,7 @@ const CONFIG = readJson(P.config);
 const HARNESS = {
   claude: ["claudecode"],
   codex: ["codexcli"],
-  gemini: ["antigravity-cli"],
+  gemini: ["antigravity-cli", "antigravity-ide"],
   copilot: ["copilot", "copilotcli"],
   cursor: ["cursor"],
 };
