@@ -1,5 +1,5 @@
 # HANDOFF
-updated: 2026-11-04T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/framework-commands   head: see `git log -1`
+updated: 2026-11-04T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/framework-commands   head: 8c19528 (plus this handoff commit)
 
 ## Goal
 The whole workspace - rules, skills, commands (shape/design/plan/...), subagents, hooks, MCP, permissions, profiles, library items such as the REA pack, council - must work the same in every AI tool and surface (Claude Code CLI and desktop, Codex CLI/desktop/IDE, Antigravity CLI and desktop, Gemini CLI, Copilot CLI and VS Code, Cursor) on every machine, independent of the model behind it. Where a tool has no equivalent, `ai verify` names the gap. The user wants the setup to be a framework: every recurring job is an `ai` terminal command with help, and new tools are added with a command and a skill, not by hand.
@@ -55,12 +55,13 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Earlier entries (aislop `ci --include`, `irm | iex`, PS 5.1 fnm/Add-Content/BOM, escape characters through sed/Edit) still apply; see git history of this file.
 
 ## Open questions
-- Merge `feat/framework-commands` into `main` and push? Best after the user's `ai live-check`. (blocks other stations getting it)
+- Merge `feat/framework-commands` into `main` and push? Best after the user's `ai live-check`. The branch is local only, with no upstream, so resuming on another station needs this first. (blocks other stations getting it)
+- Unconfirmed preference candidate, offered once: "Any recurring setup or maintenance job should become an `ai` terminal command with help, not a manual step." Add it with `/remember`?
 - The workspace `resume` command replaces Claude Code's built-in `/resume` session picker in Claude Code (per its docs; the built-in's aliases still run the built-in). Rename it (e.g. `pickup`) or keep it?
 - Delete the merged local branches `feat/rea-pack`, `feat/verify-parity`, and the `C:\personal\ai_work_setup-verify` worktree (it holds `main`, so the live checkout cannot switch to `main` until it is removed)?
 
 ## Next steps
-1. User runs `ai live-check` in their own terminal; fix whatever fails using the real payloads in `.build/live-check/<tool>.json`.
+1. **VERY FIRST THING on resume (the user asked for this):** the user runs the live check in their own terminal, on the DanielMi station, because the agent's permission system refuses to run it. Remind them, then wait for the output: `& "C:\personal\ai_work_setup\ai.ps1" live-check` (or `ai live-check` where the alias exists). Do not start other work first and do not try to run it yourself. Fix each `FAIL` using the real payloads in `.build/live-check/<tool>.json`. Most likely failure: `secret`, if the agent falls back to `cat .env`, which only a shell-level check would stop.
 2. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
 3. Second machine: clone, installer, `ai setup`, `ai live-check`.
 4. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
