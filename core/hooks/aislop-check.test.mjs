@@ -39,6 +39,7 @@ const contextCases = [
   // [name, --tool value, payload, expected stdout field]
   ["copilot: toolArgs JSON string, feedback as additionalContext", "copilot", { cwd: repo, toolName: "create", toolArgs: JSON.stringify({ path: path.join(repo, "src/new.js") }) }, "additionalContext"],
   ["cursor: feedback as additional_context", "cursor", { cwd: repo, tool_name: "Write", tool_input: { file_path: "src/new.js" } }, "additional_context"],
+  ["gemini cli: feedback as hookSpecificOutput.additionalContext", "gemini-cli", { cwd: repo, tool_name: "write_file", tool_input: { file_path: "src/new.js" } }, "hookSpecificOutput"],
 ];
 
 let fail = 0;
@@ -56,7 +57,8 @@ try {
     const r = spawnSync("node", [hook, "--tool", tool], { input: JSON.stringify(payload), encoding: "utf8" });
     let out = null;
     try { out = JSON.parse(r.stdout); } catch { out = null; }
-    const ok = r.status === 0 && typeof out?.[field] === "string" && out[field].startsWith("aislop:");
+    const text = field === "hookSpecificOutput" ? out?.[field]?.additionalContext : out?.[field];
+    const ok = r.status === 0 && typeof text === "string" && text.startsWith("aislop:");
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : `  - exit ${r.status}, stdout ${r.stdout.slice(0, 80)}`}`);
   }
