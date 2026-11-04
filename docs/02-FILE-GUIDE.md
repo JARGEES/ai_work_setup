@@ -142,7 +142,7 @@ A profile is a list of names, not content. `init-project` resolves it.
 
 | File | What it is |
 |---|---|
-| `install.ps1` / `install.sh` | Installs git/Node 22 (fnm) and the pinned rulesync, creates `local/`, runs `ai sync`, lists the harness CLIs that are missing with their install commands (it never installs one), then runs `ai verify`. |
+| `install.ps1` / `install.sh` | Installs git and Node 22 (fnm), adds the secrets loader and `ai` alias to the shell profile, then runs `ai setup`, which does the rest (see `06-COMMANDS.md`). It never installs an AI tool. |
 | `secrets.example.env` | Every env var any MCP server or hook needs, with a comment and no value. Copy to `local/secrets.env`. |
 
 ---
