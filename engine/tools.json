@@ -1,0 +1,175 @@
+{
+  "claude": {
+    "label": "Claude Code",
+    "rulesync": [
+      "claudecode"
+    ],
+    "dirs": [
+      ".claude",
+      ".claude.json"
+    ],
+    "bins": [
+      "claude"
+    ],
+    "install": "npm install -g @anthropic-ai/claude-code   (or the Claude desktop app)",
+    "surfaces": [
+      "CLI",
+      "desktop app",
+      "IDE extensions"
+    ],
+    "resume": "/resume",
+    "live": {
+      "args": [
+        "-p",
+        "{prompt}",
+        "--dangerously-skip-permissions"
+      ]
+    },
+    "probes": [
+      "guard",
+      "secret",
+      "slop",
+      "inventory"
+    ]
+  },
+  "codex": {
+    "label": "Codex CLI",
+    "rulesync": [
+      "codexcli"
+    ],
+    "dirs": [
+      ".codex",
+      ".agents"
+    ],
+    "bins": [
+      "codex"
+    ],
+    "install": "npm install -g @openai/codex",
+    "surfaces": [
+      "CLI",
+      "desktop app",
+      "IDE extension"
+    ],
+    "resume": "$resume",
+    "live": {
+      "args": [
+        "exec",
+        "--skip-git-repo-check",
+        "-s",
+        "workspace-write",
+        "{prompt}"
+      ]
+    },
+    "probes": [
+      "guard",
+      "secret",
+      "slop",
+      "inventory"
+    ]
+  },
+  "gemini": {
+    "label": "Antigravity CLI",
+    "rulesync": [
+      "antigravity-cli",
+      "antigravity-ide"
+    ],
+    "dirs": [
+      ".gemini"
+    ],
+    "bins": [
+      "agy"
+    ],
+    "install": "Windows: irm https://antigravity.google/cli/install.ps1 | iex   macOS/Linux: curl -fsSL https://antigravity.google/cli/install.sh | bash   (the desktop app is a separate download)",
+    "surfaces": [
+      "CLI",
+      "desktop app"
+    ],
+    "probes": []
+  },
+  "gemini-cli": {
+    "label": "Gemini CLI",
+    "rulesync": [],
+    "dirs": [
+      ".gemini/settings.json",
+      ".gemini/commands",
+      ".gemini/agents",
+      ".gemini/policies"
+    ],
+    "reads": [
+      ".gemini/GEMINI.md",
+      ".agents/skills"
+    ],
+    "bins": [
+      "gemini"
+    ],
+    "install": "npm install -g @google/gemini-cli",
+    "surfaces": [
+      "CLI"
+    ],
+    "live": {
+      "args": [
+        "-p",
+        "{prompt}",
+        "--yolo"
+      ]
+    },
+    "probes": [
+      "guard",
+      "secret",
+      "slop",
+      "inventory"
+    ],
+    "needs": [
+      "gemini",
+      "codex"
+    ]
+  },
+  "copilot": {
+    "label": "Copilot",
+    "rulesync": [
+      "copilot",
+      "copilotcli"
+    ],
+    "dirs": [
+      ".copilot"
+    ],
+    "bins": [
+      "copilot"
+    ],
+    "install": "npm install -g @github/copilot   (or the VS Code extension)",
+    "surfaces": [
+      "CLI",
+      "VS Code"
+    ],
+    "live": {
+      "args": [
+        "-p",
+        "{prompt}",
+        "--allow-all-tools"
+      ]
+    },
+    "probes": [
+      "guard",
+      "secret",
+      "slop",
+      "inventory"
+    ]
+  },
+  "cursor": {
+    "label": "Cursor",
+    "rulesync": [
+      "cursor"
+    ],
+    "dirs": [
+      ".cursor"
+    ],
+    "bins": [
+      "cursor"
+    ],
+    "install": "https://cursor.com/download",
+    "surfaces": [
+      "desktop app"
+    ],
+    "probes": []
+  }
+}

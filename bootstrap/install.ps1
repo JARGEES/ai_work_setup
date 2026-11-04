@@ -2,9 +2,8 @@
 #   git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"
 #   powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"
 #
-# What it does: ensures git + Node 22 (via fnm) + rulesync, clones or updates ~/ai, creates local/
-# files, runs `ai sync`, prints which harness CLIs are missing and how to install them, then `ai verify`.
-# It never installs a harness CLI for you - each one has its own login flow you should see.
+# What it does: ensures git + Node 22 (via fnm), clones or updates ~/ai, adds the secrets loader and `ai` alias to
+# your profile, then runs `ai setup`. It never installs an AI tool for you - each one has its own login flow you should see.
 param(
   [string]$Repo = $env:AI_REPO,          # e.g. https://github.com/JARGEES/ai_work_setup.git  (only needed for a fresh clone)
   [string]$Dest = (Join-Path $HOME "ai")
@@ -38,22 +37,6 @@ if (Test-Path (Join-Path $Dest "engine\ai.mjs")) { git -C $Dest pull --ff-only }
 elseif ($Repo) { git clone $Repo $Dest }
 else { throw "No workspace at $Dest and no repo URL given. Re-run with -Repo https://github.com/JARGEES/ai_work_setup.git (or set AI_REPO)." }
 
-# after the clone: the workspace pins the rulesync version in engine/config.json
-Step "rulesync"
-$want = (Get-Content (Join-Path $Dest "engine\config.json") -Raw | ConvertFrom-Json).rulesync
-$have = if (Has rulesync) { rulesync --version } else { "" }
-if ($have -ne $want) { npm install -g "rulesync@$want" | Out-Null }
-rulesync --version
-
-Step "local/ (machine-only files)"
-$local = Join-Path $Dest "local"
-New-Item -ItemType Directory -Force $local | Out-Null
-if (-not (Test-Path "$local\secrets.env")) { Copy-Item "$Dest\bootstrap\secrets.example.env" "$local\secrets.env"; Write-Host "created local/secrets.env - fill in values" -ForegroundColor Yellow }
-if (-not (Test-Path "$local\machine.jsonc")) {
-  $name = $env:COMPUTERNAME.ToLower()
-  Set-Content "$local\machine.jsonc" "{`n  // harnesses to sync on this machine; empty = all five`n  `"name`": `"$name`",`n  `"os`": `"windows`",`n  `"harnesses`": []`n}`n" -Encoding utf8
-  Write-Host "created local/machine.jsonc"
-}
 # load secrets in the PowerShell profile
 if (-not (Select-String -InputObject (Get-Content $PROFILE -ErrorAction SilentlyContinue | Out-String) -Pattern "ai/local/secrets.env" -Quiet)) {
   Add-Content $PROFILE @"
@@ -65,20 +48,7 @@ Set-Alias ai "`$HOME/ai/ai.ps1"
   Write-Host "added secrets loader + 'ai' alias to $PROFILE"
 }
 
-Step "ai sync"
-& "$Dest\ai.ps1" sync
-
-Step "harness CLIs"
-$cli = @(
-  @{ name = "claude";  cmd = "claude";  install = "npm install -g @anthropic-ai/claude-code   (or the Claude desktop app)" },
-  @{ name = "codex";   cmd = "codex";   install = "npm install -g @openai/codex" },
-  @{ name = "gemini";  cmd = "agy";     install = "irm https://antigravity.google/cli/install.ps1 | iex   (Antigravity CLI, agy; the desktop app is a separate download)" },
-  @{ name = "copilot"; cmd = "copilot"; install = "npm install -g @github/copilot   (or the VS Code extension)" },
-  @{ name = "cursor";  cmd = "cursor";  install = "https://cursor.com/download" }
-)
-foreach ($h in $cli) { if (Has $h.cmd) { Write-Host ("  {0,-8} installed" -f $h.name) -ForegroundColor Green } else { Write-Host ("  {0,-8} missing  -> {1}" -f $h.name, $h.install) -ForegroundColor Yellow } }
-Write-Host "Install the ones you use, log in to each, then re-run: ai sync"
-
-Step "verify"
-& "$Dest\ai.ps1" verify
+# everything that is not shell-specific: pinned rulesync, local/ files, sync, Codex sandbox, verify, missing tools
+Step "ai setup"
+& "$Dest\ai.ps1" setup
 Write-Host "`nDone. Open a new shell so the profile changes take effect." -ForegroundColor Green

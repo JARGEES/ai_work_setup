@@ -16,6 +16,8 @@ jobs:
       - run: npm install -g aislop@0.18.1
       - name: guard hook tests
         run: node core/hooks/pre-tool-guard.test.mjs
+      - name: secret file hook tests
+        run: node core/hooks/secret-file-guard.test.mjs
       - name: slop hook tests
         run: node core/hooks/aislop-check.test.mjs
         env:

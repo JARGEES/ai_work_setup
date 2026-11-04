@@ -6,6 +6,7 @@
 //   ai validate                   lint the canonical tree
 //   ai verify                     does every harness on this machine see the workspace?
 //   ai connect [dir]              everything above that applies, from a project terminal, then how to resume
+//   ai help                       every command, including setup, tools, live-check and add tool
 //
 // Requires: Node >= 22 and `rulesync` on PATH (npm i -g rulesync). No other dependencies.
 
@@ -17,6 +18,9 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fwd, parseFrontmatter, readJson, readJsonIf, walk, writeJson } from "./files.mjs";
+import { writeGeminiCli } from "./gemini_cli.mjs";
+import { runLiveCheck } from "./live_check.mjs";
 
 // ---------------------------------------------------------------------------------------------
 // paths & constants
@@ -30,20 +34,16 @@ const P = {
   local: path.join(AI_HOME, "local"),
   build: path.join(AI_HOME, ".build"),
   config: path.join(AI_HOME, "engine", "config.json"),
+  tools: path.join(AI_HOME, "engine", "tools.json"),
 };
 const HOME = os.homedir();
 const CONFIG = readJson(P.config);
 
+// Every tool the workspace feeds, as data: `ai add tool` appends here.
+const TOOLS = readJson(P.tools);
 // friendly name -> rulesync target ids
-const HARNESS = {
-  claude: ["claudecode"],
-  codex: ["codexcli"],
-  gemini: ["antigravity-cli", "antigravity-ide"],
-  copilot: ["copilot", "copilotcli"],
-  cursor: ["cursor"],
-};
+const HARNESS = Object.fromEntries(Object.entries(TOOLS).map(([h, t]) => [h, t.rulesync]));
 const ALL_PROJECT_TARGETS = [...new Set([...Object.values(HARNESS).flat(), "agentsmd"])];
-const ALL_GLOBAL_TARGETS = Object.values(HARNESS).flat();
 
 const c = {
   dim: (s) => `\x1b[2m${s}\x1b[0m`, green: (s) => `\x1b[32m${s}\x1b[0m`,
@@ -55,42 +55,7 @@ const die = (msg) => { console.error(c.red("error: ") + msg); process.exit(1); }
 // ---------------------------------------------------------------------------------------------
 // small utils
 // ---------------------------------------------------------------------------------------------
-function stripJsonc(text) {
-  text = text.replace(/^\uFEFF/, ""); // Windows PowerShell 5.1 and Notepad write a UTF-8 BOM
-  let out = "", i = 0, inStr = false, q = "";
-  while (i < text.length) {
-    const ch = text[i], nx = text[i + 1];
-    if (inStr) { out += ch; if (ch === "\\") { out += nx ?? ""; i += 2; continue; } if (ch === q) inStr = false; i++; continue; }
-    if (ch === '"' || ch === "'") { inStr = true; q = ch; out += ch; i++; continue; }
-    if (ch === "/" && nx === "/") { while (i < text.length && text[i] !== "\n") i++; continue; }
-    if (ch === "/" && nx === "*") { i += 2; while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i++; i += 2; continue; }
-    out += ch; i++;
-  }
-  return out.replace(/,(\s*[}\]])/g, "$1"); // trailing commas
-}
-function readJson(file) { return JSON.parse(stripJsonc(readFileSync(file, "utf8"))); }
-function readJsonIf(file, fallback = null) { return existsSync(file) ? readJson(file) : fallback; }
-function writeJson(file, obj) { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(obj, null, 2) + "\n"); }
-function fwd(p) { return p.replace(/\\/g, "/"); }
 function sha(text) { return createHash("sha256").update(text).digest("hex").slice(0, 12); }
-function walk(dir, filter = () => true, acc = []) {
-  if (!existsSync(dir)) return acc;
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, filter, acc); else if (filter(p)) acc.push(p);
-  }
-  return acc;
-}
-function parseFrontmatter(text) {
-  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  if (!m) return { fm: null, body: text };
-  const fm = {};
-  for (const line of m[1].split(/\r?\n/)) {
-    const kv = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
-    if (kv) fm[kv[1]] = kv[2].trim();
-  }
-  return { fm, body: m[2] };
-}
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { stdio: opts.capture ? "pipe" : "inherit", encoding: "utf8", shell: process.platform === "win32", ...opts });
   if (r.error) die(`${cmd} failed to start: ${r.error.message}`);
@@ -154,14 +119,14 @@ function stageCommandsAsSkills(dst, targets) {
 }
 
 function machineTargets() {
+  return [...new Set([...machineHarnesses(), ...machineHarnesses().flatMap((h) => TOOLS[h].needs ?? [])].flatMap((h) => HARNESS[h]))];
+}
+
+function machineHarnesses() {
   const m = readJsonIf(path.join(P.local, "machine.jsonc"));
-  if (!m || !Array.isArray(m.harnesses) || m.harnesses.length === 0) return ALL_GLOBAL_TARGETS;
-  const t = [];
-  for (const h of m.harnesses) {
-    if (!HARNESS[h]) die(`local/machine.jsonc: unknown harness "${h}". Known: ${Object.keys(HARNESS).join(", ")}`);
-    t.push(...HARNESS[h]);
-  }
-  return t;
+  if (!m || !Array.isArray(m.harnesses) || m.harnesses.length === 0) return Object.keys(TOOLS);
+  for (const h of m.harnesses) if (!TOOLS[h]) die(`local/machine.jsonc: unknown harness "${h}". Known: ${Object.keys(TOOLS).join(", ")}`);
+  return m.harnesses;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -196,6 +161,7 @@ function cmdSync(args) {
   const cwd = path.join(P.build, "global");
   const r = run("rulesync", ["generate", "--global", "--input-roots", ...roots, "--targets", targets.join(","), "--features", CONFIG.features.join(","), ...(args.flags["dry-run"] ? ["--dry-run"] : [])], { cwd });
   if (r.status !== 0) die("rulesync generate failed");
+  if (!args.flags.targets && !args.flags["dry-run"] && machineHarnesses().includes("gemini-cli")) writeGeminiCli({ roots, outDir: HOME, features: CONFIG.features, scope: "global" });
   log(c.green("sync complete."), c.dim("Run `ai verify` to confirm each harness sees it."));
 }
 
@@ -323,16 +289,12 @@ function cmdInit(args) {
   // 3. profile items
   const manifest = applyProfile(projectDir, profile, { overwrite: force });
   log(`  ${c.green("profile")} ${profile.name}: ${Object.keys(manifest.items).length} items -> ${srcRel(projectDir)}/`);
-  // 4. hook scripts
-  const hooksDst = path.join(projectSrc(projectDir), "hooks");
-  mkdirSync(hooksDst, { recursive: true });
-  for (const f of walk(path.join(P.core, "hooks"))) cpSync(f, path.join(hooksDst, path.basename(f)));
-  // 5. gitignore
+  // 4. gitignore
   const gi = path.join(projectDir, ".gitignore");
   const add = readFileSync(path.join(tpl, "gitignore.append"), "utf8");
   const cur = existsSync(gi) ? readFileSync(gi, "utf8") : "";
   if (!cur.includes("rulesync.local/")) { writeFileSync(gi, cur + (cur.endsWith("\n") || !cur ? "" : "\n") + add); log(`  ${c.green("update")}  .gitignore`); }
-  // 6. generate
+  // 5. generate
   regen(projectDir, {});
   log("");
   log(c.bold("next:"));
@@ -353,6 +315,7 @@ function collectEnvRefs(projectDir) {
 // regen (project)
 // ---------------------------------------------------------------------------------------------
 function regen(projectDir, { check = false, outputRoot = null } = {}) {
+  if (!check) copyHookScripts(projectDir);
   const staged = stageCore("project", `${srcRel(projectDir)}/hooks`);
   const roots = [staged, projectSrc(projectDir)];
   const local = localOverlay(projectDir);
@@ -361,7 +324,17 @@ function regen(projectDir, { check = false, outputRoot = null } = {}) {
   if (outputRoot) args.push("--output-roots", outputRoot);
   const r = run("rulesync", args, { cwd: projectDir, capture: check });
   if (r.status !== 0) { if (check && r.stdout) process.stdout.write(r.stdout); if (r.stderr) process.stderr.write(r.stderr); die("rulesync generate failed"); }
+  writeGeminiCli({ roots, outDir: outputRoot ?? projectDir, readFrom: projectDir, features: CONFIG.features, scope: "project" });
   return r;
+}
+
+// Projects run their own copies of the hook scripts, so every regen refreshes them. secret-file-guard reads permissions.jsonc beside it.
+function copyHookScripts(projectDir) {
+  const dst = path.join(projectSrc(projectDir), "hooks");
+  mkdirSync(dst, { recursive: true });
+  for (const f of walk(path.join(P.core, "hooks"))) cpSync(f, path.join(dst, path.basename(f)));
+  const permissions = path.join(P.core, "permissions.jsonc");
+  if (existsSync(permissions)) cpSync(permissions, path.join(dst, "permissions.jsonc"));
 }
 
 function cmdRegen(args) {
@@ -483,19 +456,21 @@ function codexWindowsSandboxProblem(configToml) {
     if ((section === "[windows]" && /^sandbox\s*=\s*"elevated"$/.test(line)) || (section === "" && /^windows\.sandbox\s*=\s*"elevated"$/.test(line))) elevated = true;
   }
   return denyRead && !elevated
-    ? 'the default Windows sandbox cannot enforce the read blocks in ~/.codex/config.toml, so Codex refuses to start. Add [windows] sandbox = "elevated" and approve its one-time admin setup.'
+    ? 'the default Windows sandbox cannot enforce the read blocks in ~/.codex/config.toml, so Codex refuses to start. Run `ai setup` (it adds [windows] sandbox = "elevated"), then approve the one-time admin prompt.'
     : null;
 }
 
 // Which harness owns a generated home path, and which harness a rulesync warning is about.
-const HARNESS_DIRS = { claude: [".claude", ".claude.json"], codex: [".codex", ".agents"], gemini: [".gemini"], copilot: [".copilot"], cursor: [".cursor"] };
-const HARNESS_LABELS = { claude: "Claude Code", codex: "Codex CLI", gemini: "Antigravity CLI", copilot: "Copilot", cursor: "Cursor" };
-// `gemini` is the Gemini CLI, which rulesync no longer targets (Antigravity CLI replaced it), so it does not count
-const HARNESS_BINS = { claude: ["claude"], codex: ["codex"], gemini: ["agy"], copilot: ["copilot"], cursor: ["cursor"] };
-const harnessOfPath = (rel) => Object.keys(HARNESS_DIRS).find((h) => HARNESS_DIRS[h].includes(rel.split("/")[0])) ?? null;
+const underPath = (rel, dir) => rel === dir || rel.startsWith(`${dir}/`);
+// The longest match wins: .gemini is Antigravity's except the paths Gemini CLI owns.
+function harnessOfPath(rel) {
+  let owner = null, length = -1;
+  for (const [h, t] of Object.entries(TOOLS)) for (const d of t.dirs) if (underPath(rel, d) && d.length > length) { owner = h; length = d.length; }
+  return owner;
+}
 function harnessOfWarning(line) {
   for (const [h, ids] of Object.entries(HARNESS)) if (ids.some((id) => line.includes(`'${id}'`) || new RegExp(`\\bfor ${id}\\b`).test(line))) return h;
-  return Object.keys(HARNESS_LABELS).find((h) => line.includes(HARNESS_LABELS[h])) ?? null;
+  return Object.keys(TOOLS).find((h) => line.includes(TOOLS[h].label)) ?? null;
 }
 
 // rulesync --global ignores --output-roots, so each feature is generated into its own throwaway home.
@@ -520,9 +495,12 @@ async function parityReport(targets) {
   const base = path.join(P.build, "verify");
   rmSync(base, { recursive: true, force: true });
   const homeOf = (pass, feature) => path.join(base, pass, feature);
+  const harnesses = machineHarnesses();
+  const writeNative = (home, f) => { if (harnesses.includes("gemini-cli")) writeGeminiCli({ roots, outDir: home, features: [f], scope: "global" }); };
   const first = await Promise.all(CONFIG.features.map((f) => { mkdirSync(homeOf("first", f), { recursive: true }); return generateHome(homeOf("first", f), roots, targets, f); }));
   for (const [i, f] of CONFIG.features.entries()) {
     if (first[i].status !== 0) die(`rulesync generate failed for ${f}:\n${first[i].out}`);
+    writeNative(homeOf("first", f), f);
     for (const file of walk(homeOf("first", f))) {
       const rel = path.relative(homeOf("first", f), file);
       const live = path.join(HOME, rel);
@@ -536,13 +514,16 @@ async function parityReport(targets) {
   const cellOf = (h, f) => (cells[`${h}/${f}`] ??= { files: 0, stale: 0, gaps: 0 });
   for (const [i, f] of CONFIG.features.entries()) {
     if (second[i].status !== 0) die(`rulesync generate failed for ${f}:\n${second[i].out}`);
+    writeNative(homeOf("second", f), f);
     for (const file of walk(homeOf("first", f))) {
       const rel = fwd(path.relative(homeOf("first", f), file));
       const h = harnessOfPath(rel);
-      const cell = cellOf(h, f);
-      cell.files++;
       const live = path.join(HOME, rel);
-      if (!existsSync(live) || norm(live) !== norm(path.join(homeOf("second", f), rel))) { cell.stale++; stale.push({ h, f, rel }); }
+      const isStale = !existsSync(live) || norm(live) !== norm(path.join(homeOf("second", f), rel));
+      // A tool can also read another target's output (tools.json "reads"); a stale file is then its problem too.
+      const readers = harnesses.filter((x) => TOOLS[x].reads?.some((d) => underPath(rel, d)));
+      for (const owner of [h, ...readers]) { const cell = cellOf(owner, f); cell.files++; if (isStale) cell.stale++; }
+      if (isStale) stale.push({ h, f, rel });
     }
     // a skip names one glob or command per line; strip that so repeats collapse into one gap with a count
     const seen = new Map();
@@ -558,7 +539,6 @@ async function parityReport(targets) {
 }
 
 const onPath = (bin) => spawnSync(bin, ["--version"], { encoding: "utf8", shell: process.platform === "win32" }).status === 0;
-const machineHarnesses = () => { const targets = machineTargets(); return Object.keys(HARNESS).filter((h) => HARNESS[h].some((t) => targets.includes(t))); };
 
 // Returns false when a file is stale or a tool would fail to start.
 async function cmdVerify() {
@@ -573,8 +553,8 @@ async function cmdVerify() {
     return x.gaps ? c.yellow(" part ") : c.green("  ok  ");
   };
   log(c.bold("ai verify") + c.dim(`  node ${process.versions.node}  home ${fwd(HOME)}`));
-  log(c.dim(`  harness   cli  ${CONFIG.features.map((f) => f.slice(0, 6).padStart(6)).join(" ")}`));
-  for (const h of harnesses) log(`  ${h.padEnd(9)} ${HARNESS_BINS[h].some(onPath) ? c.green("yes") : c.red("no ")}  ${CONFIG.features.map((f) => cell(h, f)).join(" ")}`);
+  log(c.dim(`  harness     cli  ${CONFIG.features.map((f) => f.slice(0, 6).padStart(6)).join(" ")}`));
+  for (const h of harnesses) log(`  ${h.padEnd(11)} ${TOOLS[h].bins.some(onPath) ? c.green("yes") : c.red("no ")}  ${CONFIG.features.map((f) => cell(h, f)).join(" ")}`);
   for (const s of stale) log(`  ${c.red("stale")} ${s.h} ${s.f}: ${s.rel}`);
   for (const g of gaps) log(`  ${c.yellow("gap  ")} ${g.h ?? "?"} ${g.f}: ${g.text}${g.count > 1 ? c.dim(` (x${g.count})`) : ""}`);
   log(`  parity: ${stale.length} stale file(s), ${gaps.length} gap(s)${stale.length ? " - run `ai sync`" : ""}`);
@@ -598,10 +578,8 @@ async function cmdVerify() {
 // connect: from any terminal in a project, bring the workspace, this machine's tools and the project's
 // tool files up to date, check them, and say how to resume the task in each installed tool.
 // ---------------------------------------------------------------------------------------------
-// Claude Code lets a user command replace its built-in /resume; Copilot CLI and Antigravity CLI have their own
-// /resume with no documented precedence, so those get a phrase the handoff skill answers to.
-const RESUME_PROMPT = { claude: "/resume", codex: "$resume" };
-
+// tools.json "resume" says what to type. Copilot CLI, Antigravity CLI and Gemini CLI have their own /resume with no
+// documented precedence, so they fall back to a phrase the handoff skill answers to.
 async function cmdConnect(args) {
   const dir = path.resolve(args._[1] ?? process.cwd());
   const top = spawnSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8" });
@@ -636,9 +614,86 @@ function printResume(project) {
   if (updated) log(c.dim(`  HANDOFF.md ${updated.trim()}`));
   log(c.dim(`  from ${fwd(project)}:`));
   for (const h of machineHarnesses()) {
-    const bin = HARNESS_BINS[h].find(onPath);
-    if (bin) log(`  ${HARNESS_LABELS[h].padEnd(16)} ${bin.padEnd(8)} then type: ${RESUME_PROMPT[h] ?? "resume from HANDOFF.md"}`);
+    const bin = TOOLS[h].bins.find(onPath);
+    if (bin) log(`  ${TOOLS[h].label.padEnd(16)} ${bin.padEnd(8)} then type: ${TOOLS[h].resume ?? "resume from HANDOFF.md"}`);
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// setup: one command for a new or changed machine. Safe to run again at any time.
+// ---------------------------------------------------------------------------------------------
+async function cmdSetup() {
+  log(c.bold("ai setup") + c.dim(`  ${fwd(AI_HOME)}`));
+  const installed = spawnSync("rulesync", ["--version"], { encoding: "utf8", shell: process.platform === "win32" });
+  if (installed.stdout?.trim() !== CONFIG.rulesync) {
+    log(`  installing rulesync ${CONFIG.rulesync}`);
+    if (run("npm", ["install", "-g", `rulesync@${CONFIG.rulesync}`]).status !== 0) die(`npm could not install rulesync@${CONFIG.rulesync}`);
+  }
+  mkdirSync(P.local, { recursive: true });
+  const secrets = path.join(P.local, "secrets.env"), secretsExample = path.join(AI_HOME, "bootstrap", "secrets.example.env");
+  if (!existsSync(secrets) && existsSync(secretsExample)) { cpSync(secretsExample, secrets); log(c.yellow("  created local/secrets.env - fill in the values")); }
+  const machine = path.join(P.local, "machine.jsonc");
+  if (!existsSync(machine)) {
+    writeFileSync(machine, `{\n  // harnesses to sync on this machine; empty = all\n  "name": "${os.hostname().toLowerCase()}",\n  "os": "${process.platform}",\n  "harnesses": []\n}\n`);
+    log("  created local/machine.jsonc");
+  }
+  cmdSync({ _: [], flags: {} });
+  ensureCodexSandbox();
+  const ok = await cmdVerify();
+  cmdTools();
+  return ok;
+}
+
+// Codex on Windows refuses to start with read blocks and its default sandbox (see codexWindowsSandboxProblem).
+function ensureCodexSandbox() {
+  const file = path.join(HOME, ".codex", "config.toml");
+  if (process.platform !== "win32" || !existsSync(file)) return;
+  const text = readFileSync(file, "utf8");
+  if (!codexWindowsSandboxProblem(text)) return;
+  cpSync(file, `${file}.bak-before-ai-setup`);
+  const updated = /^\[windows\]\s*$/m.test(text)
+    ? text.replace(/^\[windows\]\s*$/m, '[windows]\nsandbox = "elevated"')
+    : `${text.trimEnd()}\n\n[windows]\nsandbox = "elevated"\n`;
+  writeFileSync(file, updated);
+  log(c.green("  codex:") + " set the elevated Windows sandbox; the first Codex start asks for admin approval once");
+}
+
+function cmdTools() {
+  log(c.bold("tools"));
+  for (const [h, t] of Object.entries(TOOLS)) {
+    const bin = t.bins.find(onPath);
+    log(`  ${h.padEnd(11)} ${t.label.padEnd(16)} ${bin ? c.green(`installed (${bin})`) : c.yellow("missing")}  ${c.dim(t.surfaces.join(", "))}`);
+    if (!bin && t.install) log(c.dim(`              install: ${t.install}`));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// help
+// ---------------------------------------------------------------------------------------------
+const HELP = {
+  setup: ["ai setup", "Prepare this machine: pinned rulesync, local/ files, sync, Codex's Windows sandbox, verify, then which tools are missing. Safe to run again."],
+  connect: ["ai connect [dir]", "Run from a project when you open any tool: pull the workspace, sync, regenerate the project, verify, then what to type to resume in each installed tool."],
+  sync: ["ai sync [--targets t1,t2] [--dry-run]", "Write core/ (plus local/overlay) into every tool's user-level files on this machine."],
+  init: ["ai init [dir] --profile <name> [--force]", "Attach the workspace to a project and generate its tool files."],
+  regen: ["ai regen [dir] [--check] [--refresh-profile] [--force]", "Regenerate a project's tool files and refresh its hook scripts. --check only reports what is stale."],
+  verify: ["ai verify", "Compare every generated file with a fresh build, per tool and feature, list what each tool cannot receive, and check Codex can start. Exit 1 on a stale file. Uses no model."],
+  "live-check": ["ai live-check [tool]", "Drive each installed tool in a throwaway repo: does the guard hook block, does a secret file stay unread, does the slop hook fire, are skills, MCP and rules loaded? Uses your accounts and a few model calls. Real hook payloads are saved under .build/live-check/."],
+  tools: ["ai tools", "List every tool the workspace feeds, which are installed here, and how to install the rest."],
+  add: ["ai add <rule|skill|agent|command|mcp|profile|tool> <name> [--library] [...]", "Scaffold a new item. `ai add tool <name> --rulesync <target> [--bin b] [--label l] [--install text]` connects a new AI tool; the add-tool skill walks through the rest."],
+  wire: ["ai wire <profile> --mcp x --agents y", "Add existing library items to a profile."],
+  "import-mcp": ["ai import-mcp <file.json> [--name n]", "Convert a vendor MCP snippet into library/mcp/, stripping pasted secrets."],
+  list: ["ai list [--json]", "Everything this workspace provides."],
+  validate: ["ai validate", "Lint core/, library/ and profiles/."],
+  help: ["ai help [command]", "This list, or the details of one command. `ai <command> --help` does the same."],
+};
+
+function cmdHelp(name) {
+  if (name && HELP[name]) { log(`${c.bold(HELP[name][0])}\n\n  ${HELP[name][1]}`); return; }
+  log(`ai - agentic workspace engine  (${fwd(AI_HOME)})\n`);
+  for (const [usage] of Object.values(HELP)) log(`  ${usage}`);
+  log(`\nprofiles: ${readdirSync(P.profiles).filter((f) => f.endsWith(".jsonc")).map((f) => f.replace(".jsonc", "")).join(", ")}`);
+  log(`tools:    ${Object.keys(TOOLS).join(", ")}`);
+  log(c.dim("details:  ai help <command>"));
 }
 
 
@@ -761,11 +816,42 @@ Input from me (may be empty): $ARGUMENTS
 `,
 };
 
-function cmdAdd(args) {
+// A rulesync target gives a tool everything but its hook tool names. Dirs come from what the target really writes.
+async function addTool(name, flags) {
+  if (TOOLS[name]) die(`tool already connected: ${name}`);
+  if (!flags.rulesync) die(`ai add tool ${name} --rulesync <target> [--bin b] [--label l] [--install text]\nrulesync's supported targets are listed in its README: $(npm root -g)/rulesync/README.md\nNo target? Generate its files in the engine, as engine/gemini_cli.mjs does (the add-tool skill explains).`);
+  ensureRulesync();
+  const targets = String(flags.rulesync).split(",");
+  const home = path.join(P.build, "add-tool");
+  rmSync(home, { recursive: true, force: true });
+  mkdirSync(home, { recursive: true });
+  const r = await generateHome(home, [stageCore("global", path.join(P.core, "hooks"))], targets, CONFIG.features.join(","));
+  if (r.status !== 0) die(`rulesync generate failed:\n${r.out}`);
+  const written = walk(home).map((f) => fwd(path.relative(home, f)));
+  if (!written.length) die(`rulesync wrote nothing for "${targets.join(",")}": unknown target, or one that works per project only.`);
+  TOOLS[name] = {
+    label: flags.label ?? name,
+    rulesync: targets,
+    dirs: [...new Set(written.map((rel) => rel.split("/")[0]))],
+    bins: [flags.bin ?? name],
+    ...(flags.install ? { install: flags.install } : {}),
+    surfaces: ["CLI"],
+    probes: [],
+  };
+  writeJson(P.tools, TOOLS);
+  log(`  ${c.green("add")}  ${name} -> engine/tools.json (${written.length} files, ${TOOLS[name].dirs.join(", ")})`);
+  log(c.bold("next:"));
+  log(`  1. In core/hooks.jsonc add a "${targets[0]}" block with this tool's own names for its shell and file-edit tools.`);
+  log(`  2. In engine/tools.json fill "surfaces", "resume", and "live" + "probes" if it can run from a terminal.`);
+  log(`  3. ai sync, ai verify, ai live-check ${name}.`);
+}
+
+async function cmdAdd(args) {
   const kind = args._[1], name = args._[2];
-  const kinds = ["rule", "skill", "agent", "command", "mcp", "profile"];
+  const kinds = ["rule", "skill", "agent", "command", "mcp", "profile", "tool"];
   if (!kinds.includes(kind)) die(`ai add <${kinds.join("|")}> <name> [options]`);
   if (!name || !KEBAB.test(name)) die("name must be kebab-case (letters, digits, single hyphens)");
+  if (kind === "tool") return addTool(name, args.flags);
   const scope = args.flags.library ? "library" : "core";
   const desc = args.flags.desc || `TODO one sentence: what it does and when to use it`;
   const base = scope === "core" ? P.core : P.library;
@@ -921,11 +1007,16 @@ function cmdList(args) {
 // ---------------------------------------------------------------------------------------------
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
+if (args.flags.help) { cmdHelp(cmd); process.exit(0); }
 switch (cmd) {
+  case "setup": if (!(await cmdSetup())) process.exit(1); break;
+  case "tools": cmdTools(); break;
+  case "live-check": if (!runLiveCheck({ tools: TOOLS, only: args._[1], hasBin: onPath, evidenceDir: path.join(P.build, "live-check"), log, c })) process.exit(1); break;
+  case "help": cmdHelp(args._[1]); break;
   case "sync": cmdSync(args); break;
   case "init": cmdInit(args); break;
   case "regen": cmdRegen(args); break;
-  case "add": cmdAdd(args); break;
+  case "add": await cmdAdd(args); break;
   case "wire": cmdWire(args); break;
   case "import-mcp": cmdImportMcp(args); break;
   case "list": cmdList(args); break;
@@ -933,19 +1024,6 @@ switch (cmd) {
   case "verify": case "doctor": if (!(await cmdVerify())) process.exit(1); break;
   case "connect": if (!(await cmdConnect(args))) process.exit(1); break;
   default:
-    log(`ai - agentic workspace engine  (${fwd(AI_HOME)})
-
-  ai sync [--targets t1,t2] [--dry-run]     core -> this machine's harness user-scope files
-  ai init [dir] --profile <name> [--force]  attach workspace to a project and generate its tool files
-  ai regen [dir] [--check] [--refresh-profile] [--force]
-  ai add <kind> <name> [--library] [...]    scaffold a rule|skill|agent|command|mcp|profile
-  ai wire <profile> --mcp x --agents y      add existing library items to a profile
-  ai import-mcp <file.json> [--name n]      convert a vendor MCP snippet into library/mcp/
-  ai list [--json]                          everything this workspace provides
-  ai validate                               lint core/, library/, profiles/
-  ai verify                                 show what each harness on this machine sees
-  ai connect [dir]                          pull the workspace, sync, regen this project, verify, then how to resume
-
-profiles: ${readdirSync(P.profiles).filter((f) => f.endsWith(".jsonc")).map((f) => f.replace(".jsonc", "")).join(", ")}`);
+    cmdHelp();
     process.exit(cmd ? 1 : 0);
 }
