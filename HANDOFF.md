@@ -1,10 +1,18 @@
 # HANDOFF
-updated: 2026-11-03T21:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/verify-parity   head: see `git log -1`
+updated: 2026-11-04T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/framework-commands   head: see `git log -1`
 
 ## Goal
-The whole workspace - rules, skills, commands (shape/design/plan/...), subagents, hooks, MCP, permissions, profiles, library items such as the REA pack, council - must work the same in every AI tool and surface (Claude Code CLI and desktop, Codex CLI/desktop/IDE, Antigravity CLI and desktop, Copilot CLI and VS Code, Cursor) on every machine, independent of the model behind it. Where a tool has no equivalent, `ai verify` names the gap. End state: one command (`ai connect`, planned) run from any terminal in a project connects every installed tool, then `/resume` (`$resume` in Codex) continues the task.
+The whole workspace - rules, skills, commands (shape/design/plan/...), subagents, hooks, MCP, permissions, profiles, library items such as the REA pack, council - must work the same in every AI tool and surface (Claude Code CLI and desktop, Codex CLI/desktop/IDE, Antigravity CLI and desktop, Gemini CLI, Copilot CLI and VS Code, Cursor) on every machine, independent of the model behind it. Where a tool has no equivalent, `ai verify` names the gap. The user wants the setup to be a framework: every recurring job is an `ai` terminal command with help, and new tools are added with a command and a skill, not by hand.
 
 ## Status
+Framework round (2026-11-04), on `feat/framework-commands`, not merged or pushed:
+- `ai help`, `ai <cmd> --help`, `ai setup`, `ai tools`, `ai add tool` + the `add-tool` skill, `ai live-check` - done; guide in `docs/06-COMMANDS.md`. Installers now call `ai setup`.
+- Tool definitions moved to `engine/tools.json`. Gemini CLI fully fed by `engine/gemini_cli.mjs` (commands, subagents, MCP, hooks, policies; reads skills and rules other targets write). `gemini mcp list` on DanielMi shows context7 connected; github disconnected, probably because this shell had no `GITHUB_TOKEN` (not checked).
+- `core/hooks/secret-file-guard.mjs` stops file tools reading or editing denied paths in Antigravity, Gemini CLI and Copilot. It does not stop shell commands such as `cat .env`.
+- Bug fixed: `ai regen` never refreshed a project's copied hook scripts, so attached projects kept old guards.
+- **NOT RUN: `ai live-check` on real tools.** The agent's permission system refused it (it starts agents with auto-approve flags), so the user must run it in their own terminal. Hook behaviour in Codex, Gemini CLI, Copilot, Antigravity and Cursor is still unit-tested only.
+
+Plan of 2026-11-03 (9 steps):
 Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi station:
 1. Codex fix merged: `fix/verify-codex-sandbox` -> `main` (2943fd1) -> `feat/rea-pack` (81a4a3e); synced. Codex startup check in verify; every command staged as a skill for Codex (`$plan`, `$resume`, ...).
 2. `ai verify` parity check (16e51ee) - done: regenerates each feature into a throwaway home, compares every file with the real home per tool x feature, lists every part rulesync skipped, exits 1 on a stale file or a failed startup check. Live run: 0 stale, 12 gaps, ~33 s.
@@ -21,8 +29,12 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Older items unchanged: learn-style never run on a real session; caliper eval never run against a model; second machine not set up.
 
 ## Decisions
+- Gemini CLI is supported although its docs say Antigravity CLI replaced it on 2026-06-18: the user asked to support all, and 0.63.0 is installed. Harness id `gemini-cli`; `gemini` stays Antigravity so existing `machine.jsonc` files keep their meaning. Selecting `gemini-cli` also pulls in `gemini` and `codex` (`"needs"`), because it reads their `GEMINI.md` and `~/.agents/skills`.
+- `ai live-check` proves a hook fired from a record the hook writes into a marker file that exists only in the scratch repo, not from the model's reply; the guard probe uses a command only the guard blocks (no permission rule), so a block cannot come from the tool's own rules. Antigravity and Cursor have no `"live"` entry: their headless flags are unverified.
+- `ai add tool` takes dirs from the files the target really writes and refuses a target that writes none (rulesync exits 0 on an unknown target).
+- Secret patterns are read from `core/permissions.jsonc`, copied beside the scripts in projects, rather than kept in a second list.
 - `ai connect` prints resume phrases, not tool flags: Claude Code lets a user command replace its built-in `/resume` (code.claude.com/docs/en/skills); Copilot CLI and Antigravity CLI have their own `/resume` with no documented precedence, so they get `resume from HANDOFF.md`, which the model-invoked `handoff` skill answers to. It never runs `ai init` itself - attaching writes many files into the project, which is the user's call.
-- `HARNESS_BINS.gemini` is `agy` only: `gemini` is the Gemini CLI, which rulesync 43.5.0 no longer targets (Antigravity CLI replaced it); counting it made verify and connect claim Antigravity was installed. Gemini CLI still reads `~/.gemini/GEMINI.md` but gets no skills, hooks or MCP from the workspace.
+- Antigravity's binary is `agy` only: `gemini` is the Gemini CLI, a separate tool; counting it made verify and connect claim Antigravity was installed.
 - Per-tool hook blocks in `core/hooks.jsonc` (rulesync replaces an event per tool) plus a `--tool` flag on the scripts, not payload sniffing: which protocol a hook speaks is fixed by where it is installed. Antigravity blocks with JSON `{"decision":"deny"}` and exit 0 (exit 2 is undocumented there); Copilot gets exit 2 plus JSON `permissionDecision`; Copilot/Cursor slop feedback is JSON `additionalContext`/`additional_context` with exit 0.
 - Permission prefixes `x*` became `x *`: Claude Code matches `x *` against bare `x` too (code.claude.com/docs/en/permissions), so Claude only loses matches like `lsof` for `ls*` and `npm run test:unit` for `npm run test*`. `git push --force-with-lease *` is denied explicitly to keep what `--force*` covered. Codex: a forbidden rule beats a broader allow (checked with `codex execpolicy check`).
 - verify derives the parity table from rulesync itself (generate per feature into a temp HOME, compare), not from a hand list of files - a list goes stale with every tool change, which is how verify missed both Codex failures. Only path prefix -> tool (`HARNESS_DIRS`) and tool display names (`HARNESS_LABELS`) are hand-kept.
@@ -43,31 +55,35 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Earlier entries (aislop `ci --include`, `irm | iex`, PS 5.1 fnm/Add-Content/BOM, escape characters through sed/Edit) still apply; see git history of this file.
 
 ## Open questions
-- Gemini CLI (0.63.0 on DanielMi): rulesync has no target for it. Support it by hand (skills, MCP and hooks into `~/.gemini/settings.json` / `~/.gemini/skills`), or treat Antigravity CLI as its replacement? (blocks Gemini CLI parity)
+- Merge `feat/framework-commands` into `main` and push? Best after the user's `ai live-check`. (blocks other stations getting it)
 - The workspace `resume` command replaces Claude Code's built-in `/resume` session picker in Claude Code (per its docs; the built-in's aliases still run the built-in). Rename it (e.g. `pickup`) or keep it?
-- Delete the merged local branches `feat/rea-pack`, `feat/verify-parity`, and the `C:personalai_work_setup-verify` worktree (it holds `main`, so the live checkout cannot switch to `main` until it is removed)?
-- Merge `feat/rea-pack` into `main`? (blocks a clean merge of `feat/verify-parity`, which contains it)
-- `feat/gemini-cli-target` (08fef76, unpushed): rulesync 43.5.0 has no Gemini CLI target (checked in its dist: "Antigravity CLI is the successor to Gemini CLI") - drop it?
+- Delete the merged local branches `feat/rea-pack`, `feat/verify-parity`, and the `C:\personal\ai_work_setup-verify` worktree (it holds `main`, so the live checkout cannot switch to `main` until it is removed)?
 
 ## Next steps
-1. Live-check one hook per tool where installed (Codex, Copilot CLI): ask the agent to run a guarded command in a scratch repo and confirm it is blocked; log a real payload if not.
-2. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
+1. User runs `ai live-check` in their own terminal; fix whatever fails using the real payloads in `.build/live-check/<tool>.json`.
+2. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
+3. Second machine: clone, installer, `ai setup`, `ai live-check`.
+4. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
 
 ## Verify
-Run from `~/ai` with Node 22. All passed on 2026-11-03 at the step 9 commit on the DanielMi station:
+Run from `~/ai` with Node 22. All passed on 2026-11-04 on the DanielMi station except `ai live-check`, which was not run:
+- `node core/hooks/secret-file-guard.test.mjs` - expected: `all passed`
+- `./ai.sh live-check` (user's terminal; uses their accounts) - expected: `live-check: no failures`
 - `./ai.sh validate` - expected: `validate: ok (0 warning(s))`
-- `node engine/ai.test.mjs` - expected: `all passed` (44 cases, ~5 min; the 3 Codex rule cases need `codex` on PATH; needs rulesync 43.5.0 on PATH; the 4 Codex sandbox cases run on Windows only)
+- `node engine/ai.test.mjs` - expected: `all passed` (62 cases, ~10 min; the 3 Codex rule cases need `codex` on PATH; needs rulesync 43.5.0 on PATH; the 4 Codex sandbox cases run on Windows only)
 - `node core/hooks/pre-tool-guard.test.mjs` - expected: `all passed`
 - `node core/hooks/aislop-check.test.mjs` - expected: `all passed`; needs aislop on PATH or `AISLOP_BIN`
 - `./ai.sh connect` from the workspace folder - expected: exit 0, `project: the workspace itself`, a `resume` section listing the installed tools
 - `./ai.sh verify` - expected: exit 0, `parity: 0 stale file(s), 11 gap(s)`, `ok codex: no known startup problem`
 
 ## Danger zones
-- The global hook paths are absolute paths into the `~/ai` checkout. Checking out a branch without those files makes the hooks error on every edit.
+- The global hook paths are absolute paths into the `~/ai` checkout. Checking out a branch without those files makes the hooks error on every edit. **Right now this means `main`: DanielMi is synced from `feat/framework-commands`, and `main` has no `hook_payload.mjs` or `secret-file-guard.mjs`. Stay on this branch until it is merged.**
+- Never pass backslashes through a shell heredoc or `sed` on this station: they get mangled. Use exact-replace edits. Working files have CRLF endings.
 - `bootstrap/install.ps1` runs under `$ErrorActionPreference = "Stop"` on PowerShell 5.1; test changes in `powershell.exe` 5.1. The rulesync step now runs after the clone because it reads `engine/config.json`.
 - `engine/ai.mjs` `stripJsonc` - every config file is read through it.
-- `HARNESS` in `engine/ai.mjs` drives sync targets, project targets and verify rows; `HARNESS_DIRS` must cover every top-level home folder a target writes, or verify reports its files under `null`.
+- `engine/tools.json` drives sync targets, project targets and verify rows; each tool's `dirs` must cover every home folder its target writes, or verify reports its files under `null`.
+- `ai live-check` runs agents with auto-approve flags. Its prompts must stay fixed and harmless, and its scratch repo must hold only fake secrets.
 - Changing the rulesync pin changes every tool's files on every machine at the next sync.
 - Hooks run plain `node`/`aislop` from the PATH the agent app started with.
-- Hook payload fields and answer formats for Copilot, Cursor and Antigravity come from their docs (partly read through summaries), not from a logged real payload; only Claude Code is proven live. Copilot VS Code reads `~/.copilot/hooks/copilot-ide-hooks.json` with the CLI's tool names - unverified.
+- Hook payload fields and answer formats for Copilot, Cursor, Antigravity and Gemini CLI come from their docs (partly read through summaries), not from a logged real payload; only Claude Code is proven live. Copilot VS Code reads `~/.copilot/hooks/copilot-ide-hooks.json` with the CLI's tool names - unverified.
 - `core/permissions.jsonc` bash rules must be literal words optionally followed by ` *`; any other glob is dropped by Codex, even a deny (verify lists it under `gap codex permissions`).
