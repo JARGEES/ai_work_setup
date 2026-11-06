@@ -47,7 +47,7 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Earlier decisions (aislop wrapping, telemetry off, CI scope, caliper in `evals/`, `~/ai` junction, BOM in `stripJsonc`, learn-style scopes, `60-style-<lang>.md`) stand; see git history of this file.
 
 ## Tried & failed
-- `ai init` in the user's terminal on DanielMi: "The term 'ai' is not recognized". The alias is only in the Windows PowerShell 5.1 profile, which is the shell the installer runs under; the user's terminal is probably PowerShell 7 or runs without a profile (not confirmed). The installer has the same gap on any station. Workaround: `& "$HOME\ai\ai.ps1" <command>`, or have the PowerShell 7 profile dot-source the 5.1 one.
+- The `ai` alias as the way to reach the engine: "The term 'ai' is not recognized" on DanielMi and again on the new station after the installer. An alias lives in one PowerShell's profile and fails with PowerShell 7, a terminal without a profile, or a blocked script policy (which of these on the new station was not confirmed). Replaced by `bin/ai.cmd` and `bin/ai` on the user PATH, which the installer adds. Fallback: `node "$HOME\ai\engine\ai.mjs" <command>`.
 - Running `ai live-check` from the agent: refused by the permission system ("Create Unsafe Agents"). Do not route around it.
 - Checking Codex rules with `codex execpolicy check ... <dangerous command>` from the agent's shell - the workspace guard blocks the command text itself. The engine test runs it with the strings assembled from pieces.
 - Antigravity slop check - PostToolUse output is `{}` only, nothing reaches the agent (antigravity.google/docs/hooks).
@@ -65,12 +65,13 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 1. **New station setup (the user is moving now).** `main` has no `ai setup`, so check out this branch BEFORE running the installer. Windows, from any folder: `git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"`, then `git -C "$HOME\ai" checkout feat/framework-commands`, then `powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"`. This is also the first real test of the installer; report any failure verbatim. Then fill `local/secrets.env`, open a new terminal, install and log in to the tools, run `ai setup` again. Pass: exit 0, 0 stale files. If `ai` is not recognized, see Tried & failed.
 2. The user runs `ai live-check` in their own terminal on the new station and pastes the whole output. Do not try to run it yourself. Fix each `FAIL` using `.build/live-check/<tool>.json`. Most likely failure: `secret`, if an agent falls back to `cat .env`, which only a shell-level check would stop.
 3. Ask whether `$` in Codex lists `shape`, `plan` and the rest.
-4. Make the installer give every PowerShell the `ai` alias (see Tried & failed), with a test.
+4. Confirm on the new station that `ai help` works in a new terminal after `git pull` and re-running the installer. The PATH change has only been tested as logic on DanielMi; no installer has run it for real.
 5. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
 6. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
 
 ## Verify
 Run from `~/ai` with Node 22. All passed on 2026-11-04 on the DanielMi station except `ai live-check`, which was not run:
+- `node bin/ai.test.mjs` - expected: `all passed`
 - `node core/hooks/secret-file-guard.test.mjs` - expected: `all passed`
 - `./ai.sh live-check` (user's terminal; uses their accounts) - expected: `live-check: no failures`
 - `./ai.sh validate` - expected: `validate: ok (0 warning(s))`
