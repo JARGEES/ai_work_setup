@@ -12,8 +12,6 @@ Framework round (2026-11-04), on `feat/framework-commands`, not merged or pushed
 - Bug fixed: `ai regen` never refreshed a project's copied hook scripts, so attached projects kept old guards.
 - **`ai live-check` partly run:** the agent's permission system refuses it (it starts agents with auto-approve flags), so only the user can run it. The user ran `ai live-check codex` on DanielMi on 2026-11-05. `.build/live-check/codex.json` (gitignored, DanielMi only) shows the guard hook recorded a block and the slop hook saw `src/slop.js` - the first hooks seen firing outside Claude Code. The `secret` and `inventory` results were printed to the user's terminal and never reported, so they are unknown: that file keeps hook records, not pass/fail. Gemini CLI and Copilot not run; Antigravity and Cursor not installed; hook behaviour there is unit-tested only.
 - Whether `$shape` etc. appear in Codex's `$` list has never been reported back by the user.
-- Project `C:\personal\helth` (profile `base`, attached with `ai init` on DanielMi): no commits, no remote; `project.md` and its `HANDOFF.md` are still the empty templates. It holds `fitness-app-product-spec.md` (828 lines) and only exists on DanielMi.
-
 Plan of 2026-11-03 (9 steps):
 Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi station:
 1. Codex fix merged: `fix/verify-codex-sandbox` -> `main` (2943fd1) -> `feat/rea-pack` (81a4a3e); synced. Codex startup check in verify; every command staged as a skill for Codex (`$plan`, `$resume`, ...).
@@ -59,9 +57,7 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Earlier entries (aislop `ci --include`, `irm | iex`, PS 5.1 fnm/Add-Content/BOM, escape characters through sed/Edit) still apply; see git history of this file.
 
 ## Open questions
-- Merge `feat/framework-commands` into `main`? Best after the full `ai live-check`. Until then every station must check out this branch. (blocks nothing; step 1 works around it)
-- `C:\personal\helth` has no commits and no remote, so it cannot reach the new station. Commit it and create a private GitHub repo, or copy it by hand? (blocks continuing that project on the new station) Before its first commit, check `.env` there: `git check-ignore .env` says it is not ignored, yet `git status` does not list it, so it may be an empty folder. Not confirmed: agents are denied access to that path.
-- Unconfirmed preference candidate, offered once: "Any recurring setup or maintenance job should become an `ai` terminal command with help, not a manual step." Add it with `/remember`?
+- Merge `feat/framework-commands` into `main`? Best after the full `ai live-check`. Until then every station must check out this branch. (blocks nothing; step 1 works around it)- Unconfirmed preference candidate, offered once: "Any recurring setup or maintenance job should become an `ai` terminal command with help, not a manual step." Add it with `/remember`?
 - The workspace `resume` command replaces Claude Code's built-in `/resume` session picker in Claude Code (per its docs; the built-in's aliases still run the built-in). Rename it (e.g. `pickup`) or keep it?
 - Delete the merged local branches `feat/rea-pack`, `feat/verify-parity`, and the `C:\personal\ai_work_setup-verify` worktree (it holds `main`, so the live checkout cannot switch to `main` until it is removed)?
 
