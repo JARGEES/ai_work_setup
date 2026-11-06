@@ -31,7 +31,7 @@ git clone https://github.com/JARGEES/ai_work_setup.git ~/ai
 bash ~/ai/bootstrap/install.sh
 ```
 
-The installer handles the shell-specific parts (fnm, the `ai` alias, loading secrets), then runs `ai setup`, which:
+The installer handles the shell-specific parts (fnm, loading secrets, and putting the `ai` command in `bin/` on your PATH, which works in any shell), then runs `ai setup`, which:
 
 1. installs the pinned rulesync,
 2. creates `local/secrets.env` and `local/machine.jsonc`,

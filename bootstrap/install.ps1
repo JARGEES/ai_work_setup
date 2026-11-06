@@ -48,6 +48,16 @@ Set-Alias ai "`$HOME/ai/ai.ps1"
   Write-Host "added secrets loader + 'ai' alias to $PROFILE"
 }
 
+# A real command on the user PATH: an alias only exists in one PowerShell's profile and fails when scripts are blocked.
+Step "ai command"
+$bin = Join-Path $Dest "bin"
+$userPath = [Environment]::GetEnvironmentVariable("PATH", "User")
+if (($userPath -split ";") -notcontains $bin) {
+  [Environment]::SetEnvironmentVariable("PATH", (("$userPath".TrimEnd(";"), $bin | Where-Object { $_ }) -join ";"), "User")
+  Write-Host "added $bin to your PATH - open a new terminal, and restart any editor, to pick it up"
+}
+if (($env:PATH -split ";") -notcontains $bin) { $env:PATH = "$env:PATH;$bin" }
+
 # everything that is not shell-specific: pinned rulesync, local/ files, sync, Codex sandbox, verify, missing tools
 Step "ai setup"
 & "$Dest\ai.ps1" setup

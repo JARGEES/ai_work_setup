@@ -28,7 +28,7 @@ Already cloned somewhere else? Link it to `~/ai` instead of cloning again (Windo
 
 Then fill `local/secrets.env`, open a new shell, install the tools you use (`ai tools` lists them), and run `ai setup` again.
 
-Already cloned? `./ai.ps1 setup` (Windows) or `./ai.sh setup`. Bootstrap adds an `ai` alias.
+Already cloned? `./ai.ps1 setup` (Windows) or `./ai.sh setup`. Bootstrap puts a real `ai` command on your PATH (`bin/`); open a new terminal, and restart any editor, to pick it up.
 
 ## Everyday
 

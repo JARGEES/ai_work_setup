@@ -41,6 +41,11 @@ EOF
   echo "added secrets loader + 'ai' alias to $RC"
 fi
 
+# A real command on PATH, so it also works outside this shell's aliases
+step "ai command"
+chmod +x "$DEST/bin/ai" 2>/dev/null || true
+grep -q 'ai/bin' "$RC" 2>/dev/null || { printf '\n# ai workspace command\nexport PATH="$HOME/ai/bin:$PATH"\n' >> "$RC"; echo "added ~/ai/bin to PATH in $RC"; }
+
 # everything that is not shell-specific: pinned rulesync, local/ files, sync, verify, missing tools
 step "ai setup"
 "$DEST/ai.sh" setup

@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# The `ai` command on macOS, Linux, WSL and Git Bash. The installer puts bin/ on PATH.
+exec sh "$(cd "$(dirname "$0")/.." && pwd)/ai.sh" "$@"
