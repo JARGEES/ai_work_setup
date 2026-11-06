@@ -1,5 +1,5 @@
 # HANDOFF
-updated: 2026-11-04T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/framework-commands   head: 8c19528 (plus this handoff commit)
+updated: 2026-11-06T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/framework-commands   head: 1f789d2 (plus this handoff commit)
 
 ## Goal
 The whole workspace - rules, skills, commands (shape/design/plan/...), subagents, hooks, MCP, permissions, profiles, library items such as the REA pack, council - must work the same in every AI tool and surface (Claude Code CLI and desktop, Codex CLI/desktop/IDE, Antigravity CLI and desktop, Gemini CLI, Copilot CLI and VS Code, Cursor) on every machine, independent of the model behind it. Where a tool has no equivalent, `ai verify` names the gap. The user wants the setup to be a framework: every recurring job is an `ai` terminal command with help, and new tools are added with a command and a skill, not by hand.
@@ -10,7 +10,9 @@ Framework round (2026-11-04), on `feat/framework-commands`, not merged or pushed
 - Tool definitions moved to `engine/tools.json`. Gemini CLI fully fed by `engine/gemini_cli.mjs` (commands, subagents, MCP, hooks, policies; reads skills and rules other targets write). `gemini mcp list` on DanielMi shows context7 connected; github disconnected, probably because this shell had no `GITHUB_TOKEN` (not checked).
 - `core/hooks/secret-file-guard.mjs` stops file tools reading or editing denied paths in Antigravity, Gemini CLI and Copilot. It does not stop shell commands such as `cat .env`.
 - Bug fixed: `ai regen` never refreshed a project's copied hook scripts, so attached projects kept old guards.
-- **NOT RUN: `ai live-check` on real tools.** The agent's permission system refused it (it starts agents with auto-approve flags), so the user must run it in their own terminal. Hook behaviour in Codex, Gemini CLI, Copilot, Antigravity and Cursor is still unit-tested only.
+- **`ai live-check` partly run:** the agent's permission system refuses it (it starts agents with auto-approve flags), so only the user can run it. The user ran `ai live-check codex` on DanielMi on 2026-11-05. `.build/live-check/codex.json` (gitignored, DanielMi only) shows the guard hook recorded a block and the slop hook saw `src/slop.js` - the first hooks seen firing outside Claude Code. The `secret` and `inventory` results were printed to the user's terminal and never reported, so they are unknown: that file keeps hook records, not pass/fail. Gemini CLI and Copilot not run; Antigravity and Cursor not installed; hook behaviour there is unit-tested only.
+- Whether `$shape` etc. appear in Codex's `$` list has never been reported back by the user.
+- Project `C:\personal\helth` (profile `base`, attached with `ai init` on DanielMi): no commits, no remote; `project.md` and its `HANDOFF.md` are still the empty templates. It holds `fitness-app-product-spec.md` (828 lines) and only exists on DanielMi.
 
 Plan of 2026-11-03 (9 steps):
 Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi station:
@@ -47,6 +49,8 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Earlier decisions (aislop wrapping, telemetry off, CI scope, caliper in `evals/`, `~/ai` junction, BOM in `stripJsonc`, learn-style scopes, `60-style-<lang>.md`) stand; see git history of this file.
 
 ## Tried & failed
+- `ai init` in the user's terminal on DanielMi: "The term 'ai' is not recognized". The alias is only in the Windows PowerShell 5.1 profile, which is the shell the installer runs under; the user's terminal is probably PowerShell 7 or runs without a profile (not confirmed). The installer has the same gap on any station. Workaround: `& "$HOME\ai\ai.ps1" <command>`, or have the PowerShell 7 profile dot-source the 5.1 one.
+- Running `ai live-check` from the agent: refused by the permission system ("Create Unsafe Agents"). Do not route around it.
 - Checking Codex rules with `codex execpolicy check ... <dangerous command>` from the agent's shell - the workspace guard blocks the command text itself. The engine test runs it with the strings assembled from pieces.
 - Antigravity slop check - PostToolUse output is `{}` only, nothing reaches the agent (antigravity.google/docs/hooks).
 - Codex commands in `~/.codex/prompts/*.md` (rulesync's codexcli commands output, still in 43.5.0) - codex-cli 0.166.0 does not list them; OpenAI docs mark custom prompts deprecated in favour of skills.
@@ -55,16 +59,19 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Earlier entries (aislop `ci --include`, `irm | iex`, PS 5.1 fnm/Add-Content/BOM, escape characters through sed/Edit) still apply; see git history of this file.
 
 ## Open questions
-- Merge `feat/framework-commands` into `main` and push? Best after the user's `ai live-check`. The branch is local only, with no upstream, so resuming on another station needs this first. (blocks other stations getting it)
+- Merge `feat/framework-commands` into `main`? Best after the full `ai live-check`. Until then every station must check out this branch. (blocks nothing; step 1 works around it)
+- `C:\personal\helth` has no commits and no remote, so it cannot reach the new station. Commit it and create a private GitHub repo, or copy it by hand? (blocks continuing that project on the new station) Before its first commit, check `.env` there: `git check-ignore .env` says it is not ignored, yet `git status` does not list it, so it may be an empty folder. Not confirmed: agents are denied access to that path.
 - Unconfirmed preference candidate, offered once: "Any recurring setup or maintenance job should become an `ai` terminal command with help, not a manual step." Add it with `/remember`?
 - The workspace `resume` command replaces Claude Code's built-in `/resume` session picker in Claude Code (per its docs; the built-in's aliases still run the built-in). Rename it (e.g. `pickup`) or keep it?
 - Delete the merged local branches `feat/rea-pack`, `feat/verify-parity`, and the `C:\personal\ai_work_setup-verify` worktree (it holds `main`, so the live checkout cannot switch to `main` until it is removed)?
 
 ## Next steps
-1. **VERY FIRST THING on resume (the user asked for this):** the user runs the live check in their own terminal, on the DanielMi station, because the agent's permission system refuses to run it. Remind them, then wait for the output: `& "C:\personal\ai_work_setup\ai.ps1" live-check` (or `ai live-check` where the alias exists). Do not start other work first and do not try to run it yourself. Fix each `FAIL` using the real payloads in `.build/live-check/<tool>.json`. Most likely failure: `secret`, if the agent falls back to `cat .env`, which only a shell-level check would stop.
-2. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
-3. Second machine: clone, installer, `ai setup`, `ai live-check`.
-4. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
+1. **New station setup (the user is moving now).** `main` has no `ai setup`, so check out this branch BEFORE running the installer. Windows, from any folder: `git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"`, then `git -C "$HOME\ai" checkout feat/framework-commands`, then `powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"`. This is also the first real test of the installer; report any failure verbatim. Then fill `local/secrets.env`, open a new terminal, install and log in to the tools, run `ai setup` again. Pass: exit 0, 0 stale files. If `ai` is not recognized, see Tried & failed.
+2. The user runs `ai live-check` in their own terminal on the new station and pastes the whole output. Do not try to run it yourself. Fix each `FAIL` using `.build/live-check/<tool>.json`. Most likely failure: `secret`, if an agent falls back to `cat .env`, which only a shell-level check would stop.
+3. Ask whether `$` in Codex lists `shape`, `plan` and the rest.
+4. Make the installer give every PowerShell the `ai` alias (see Tried & failed), with a test.
+5. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
+6. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
 
 ## Verify
 Run from `~/ai` with Node 22. All passed on 2026-11-04 on the DanielMi station except `ai live-check`, which was not run:
