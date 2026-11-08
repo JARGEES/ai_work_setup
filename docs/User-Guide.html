@@ -271,17 +271,9 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
     <details class="flow" id="s-new" open>
       <summary><span class="tag">once</span><span class="ttl">New Windows computer</span><span class="when">No copy of the workspace yet. About 10 minutes.</span></summary>
       <div class="inner"><ol class="steps">
-        <li><div><p><b>Install Git and Node.</b></p>
-          <div class="cmd"><span class="where">ps</span><code>winget install --id Git.Git -e</code><button type="button">copy</button></div>
-          <div class="cmd"><span class="where">ps</span><code>winget install --id OpenJS.NodeJS.LTS -e</code><button type="button">copy</button></div>
-          <p class="why">Close PowerShell and open it again afterwards.</p></div></li>
-        <li><div><p><b>Download the workspace.</b> A GitHub sign-in window opens the first time.</p>
-          <div class="cmd"><span class="where">ps</span><code>git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"</code><button type="button">copy</button></div></div></li>
-        <li><div><p><b>Run the installer.</b> It installs the rest and connects every AI tool.</p>
-          <div class="cmd"><span class="where">ps</span><code>powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"</code><button type="button">copy</button></div>
-          <p class="why">It ends with a table. Missing tools are listed with the command to install them.</p></div></li>
-        <li><div><p><b>Install the slop checker.</b></p>
-          <div class="cmd"><span class="where">ps</span><code>npm i -g aislop@0.18.1</code><button type="button">copy</button></div></div></li>
+        <li><div><p><b>Paste this one line into PowerShell.</b> It installs what is missing, downloads the workspace and connects every AI tool. A GitHub sign-in window opens the first time.</p>
+          <div class="cmd"><span class="where">ps</span><code>if (-not (Get-Command git -ErrorAction SilentlyContinue)) { winget install --id Git.Git -e --silent --accept-source-agreements --accept-package-agreements; $env:PATH = [Environment]::GetEnvironmentVariable("PATH","Machine") + ";" + [Environment]::GetEnvironmentVariable("PATH","User") }; if (-not (Test-Path "$HOME\ai")) { git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai" }; &amp; "$HOME\ai\setup.cmd"</code><button type="button">copy</button></div>
+          <p class="why">It ends with a table and a list of what only you can do. Missing tools are listed with the command to install them.</p></div></li>
         <li><div><p><b>Open a new PowerShell window</b>, then fill in your keys in <code>~/ai/local/secrets.env</code>. This file never leaves the computer.</p></div></li>
         <li><div><p><b>Optional:</b> list only the tools you use in <code>~/ai/local/machine.jsonc</code>, for example <code>"harnesses": ["claude", "codex"]</code>. Then run:</p>
           <div class="cmd"><span class="where">ps</span><code>ai sync</code><button type="button">copy</button></div></div></li>
