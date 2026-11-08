@@ -629,6 +629,12 @@ async function cmdSetup() {
     log(`  installing rulesync ${CONFIG.rulesync}`);
     if (run("npm", ["install", "-g", `rulesync@${CONFIG.rulesync}`]).status !== 0) die(`npm could not install rulesync@${CONFIG.rulesync}`);
   }
+  // Optional: the slop hook is a no-op without it, so a failed install should not stop setup.
+  const slopChecker = spawnSync("aislop", ["--version"], { encoding: "utf8", shell: process.platform === "win32" });
+  if (!slopChecker.stdout?.includes(CONFIG.aislop)) {
+    log(`  installing aislop ${CONFIG.aislop}`);
+    if (run("npm", ["install", "-g", `aislop@${CONFIG.aislop}`]).status !== 0) log(c.yellow(`  could not install aislop@${CONFIG.aislop}: the slop check stays off on this machine`));
+  }
   mkdirSync(P.local, { recursive: true });
   const secrets = path.join(P.local, "secrets.env"), secretsExample = path.join(AI_HOME, "bootstrap", "secrets.example.env");
   if (!existsSync(secrets) && existsSync(secretsExample)) { cpSync(secretsExample, secrets); log(c.yellow("  created local/secrets.env - fill in the values")); }
