@@ -415,10 +415,8 @@ html{scroll-behavior:smooth}
   <details class="flow" id="G">
     <summary><span class="tag">G</span><span class="ttl">Set up a new computer</span><span class="when">about ten minutes</span></summary>
     <div class="inner"><ol class="steps">
-      <li><div><span class="do">git clone https://github.com/JARGEES/ai_work_setup.git ~/ai</span>
-        <div class="note">Sign in to GitHub when prompted &#8212; the repo is private.</div></div></li>
-      <li><div><span class="do">~/ai/bootstrap/install.ps1</span>
-        <div class="note">macOS / Linux: <code>~/ai/bootstrap/install.sh</code>. Installs Node 22 and the generator, runs the sync, then tells you which agent CLIs are missing and how to install them.</div></div></li>
+      <li><div><span class="do">Windows: paste the one line from the README</span>
+        <div class="note">Sign in to GitHub when prompted &#8212; the repo is private. It installs what is missing, runs the sync, then tells you which agent CLIs are missing and how to install them. macOS / Linux: clone to <code>~/ai</code>, then run <code>bash ~/ai/bootstrap/install.sh</code>.</div></div></li>
       <li><div><span class="note">Fill in <code>~/ai/local/secrets.env</code> &#8212; the file lists which variables it needs, with no values. This file never leaves the machine.</span></div></li>
       <li><div><span class="do">ai verify</span>
         <div class="note">Open a new shell first. Prints a table of what each tool on this machine can see.</div></div></li>

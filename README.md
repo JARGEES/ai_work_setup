@@ -10,25 +10,21 @@ The engine generates each tool's native files - globally (your home directory) a
 
 The repo is private, so raw download links return 404: clone first (git prompts for GitHub sign-in), then run the installer from the clone.
 
-Install Git and a system-wide Node (>= 22) first. The installer adds Node 22 through fnm, but agent apps run hooks with plain `node` from their own PATH and may not see fnm's Node.
+Windows: paste this one line into PowerShell. It installs Git if missing, clones to `~/ai`, and runs the setup, which also installs Node and puts `ai` on your PATH.
 
 ```powershell
-# Windows (reopen the terminal after these two)
-winget install --id Git.Git -e
-winget install --id OpenJS.NodeJS.LTS -e
-git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"
-powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { winget install --id Git.Git -e --silent --accept-source-agreements --accept-package-agreements; $env:PATH = [Environment]::GetEnvironmentVariable("PATH","Machine") + ";" + [Environment]::GetEnvironmentVariable("PATH","User") }; if (-not (Test-Path "$HOME\ai")) { git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai" }; & "$HOME\ai\setup.cmd"
 ```
+It prints what is left at the end: your secrets, logging in to your tools, and `ai live-check`. Anything wrong later? Run `setup.cmd` again.
+
+macOS, Linux, WSL:
+
 ```bash
-# macOS / Linux / WSL - install git and Node >= 22 with your package manager first (macOS: brew install git node)
+# install git and Node >= 22 with your package manager first (macOS: brew install git node)
 git clone https://github.com/JARGEES/ai_work_setup.git ~/ai
 bash ~/ai/bootstrap/install.sh
 ```
-Already cloned somewhere else? Link it to `~/ai` instead of cloning again (Windows: `New-Item -ItemType Junction -Path "$HOME\ai" -Target <clone>`), since the profile lines and skills expect that path.
-
-Then fill `local/secrets.env`, open a new shell, install the tools you use (`ai tools` lists them), and run `ai setup` again.
-
-Already cloned? `./ai.ps1 setup` (Windows) or `./ai.sh setup`. Bootstrap puts a real `ai` command on your PATH (`bin/`); open a new terminal, and restart any editor, to pick it up.
+Already cloned somewhere else on Windows? Run `setup.cmd` from that clone; it links `~/ai` for you.
 
 ## Everyday
 

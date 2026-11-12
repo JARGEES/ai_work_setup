@@ -17,12 +17,7 @@ Everything is a terminal command. `ai help` lists them, `ai help <command>` or `
 
 ## Set up a new machine
 
-Windows PowerShell (install Git and Node 22 first, then reopen the terminal):
-
-```powershell
-git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"
-powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"
-```
+Windows: paste the one line from the README into PowerShell. To repair a machine later, run `setup.cmd` in the workspace folder.
 
 macOS, Linux, WSL:
 
@@ -31,7 +26,7 @@ git clone https://github.com/JARGEES/ai_work_setup.git ~/ai
 bash ~/ai/bootstrap/install.sh
 ```
 
-The installer handles the shell-specific parts (fnm, loading secrets, and putting the `ai` command in `bin/` on your PATH, which works in any shell), then runs `ai setup`, which:
+The installer handles the shell-specific parts (Node, linking `~/ai` to the clone, loading secrets, and putting the `ai` command in `bin/` on your PATH, which works in any shell), then runs `ai setup`, which:
 
 1. installs the pinned rulesync,
 2. creates `local/secrets.env` and `local/machine.jsonc`,
@@ -40,9 +35,9 @@ The installer handles the shell-specific parts (fnm, loading secrets, and puttin
 5. runs `ai verify`,
 6. lists the tools that are missing and how to install them.
 
-Then:
+The installer ends by printing what only you can do:
 
-1. Fill in `local/secrets.env` and open a new terminal.
+1. Fill in `local/secrets.env` and open a new terminal (restart any editor).
 2. Install the tools you use and log in to each. `ai tools` prints the commands. The workspace never installs an AI tool for you.
 3. Run `ai setup` again, then `ai live-check`.
 

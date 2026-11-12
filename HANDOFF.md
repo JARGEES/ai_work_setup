@@ -29,6 +29,7 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Older items unchanged: learn-style never run on a real session; caliper eval never run against a model; second machine not set up.
 
 ## Decisions
+- New-PC setup is one pasted line on Windows (user asked 2026-11-06 after a slow setup). The installer finds its own folder, links `~/ai` itself, uses system-wide Node instead of fnm (hooks and `bin\ai.cmd` have no profile to activate fnm from), adds the secrets loader to both PowerShell versions' profiles, and `ai setup` installs the pinned aislop. The script policy is only warned about, not changed: it is a security setting and the user's call. AI tools are still not installed for the user: each has its own login.
 - Gemini CLI is supported although its docs say Antigravity CLI replaced it on 2026-06-18: the user asked to support all, and 0.63.0 is installed. Harness id `gemini-cli`; `gemini` stays Antigravity so existing `machine.jsonc` files keep their meaning. Selecting `gemini-cli` also pulls in `gemini` and `codex` (`"needs"`), because it reads their `GEMINI.md` and `~/.agents/skills`.
 - `ai live-check` proves a hook fired from a record the hook writes into a marker file that exists only in the scratch repo, not from the model's reply; the guard probe uses a command only the guard blocks (no permission rule), so a block cannot come from the tool's own rules. Antigravity and Cursor have no `"live"` entry: their headless flags are unverified.
 - `ai add tool` takes dirs from the files the target really writes and refuses a target that writes none (rulesync exits 0 on an unknown target).
@@ -57,17 +58,16 @@ Plan agreed with the user 2026-11-03 (9 steps); all 9 steps done on the DanielMi
 - Earlier entries (aislop `ci --include`, `irm | iex`, PS 5.1 fnm/Add-Content/BOM, escape characters through sed/Edit) still apply; see git history of this file.
 
 ## Open questions
-- Merge `feat/framework-commands` into `main`? Best after the full `ai live-check`. Until then every station must check out this branch. (blocks nothing; step 1 works around it)- Unconfirmed preference candidate, offered once: "Any recurring setup or maintenance job should become an `ai` terminal command with help, not a manual step." Add it with `/remember`?
+- Merge `feat/framework-commands` into `main`? Until then every new station must check out this branch by hand, so the README's one line does not work. (blocks the one-line setup)- Unconfirmed preference candidate, offered once: "Any recurring setup or maintenance job should become an `ai` terminal command with help, not a manual step." Add it with `/remember`?
 - The workspace `resume` command replaces Claude Code's built-in `/resume` session picker in Claude Code (per its docs; the built-in's aliases still run the built-in). Rename it (e.g. `pickup`) or keep it?
 - Delete the merged local branches `feat/rea-pack`, `feat/verify-parity`, and the `C:\personal\ai_work_setup-verify` worktree (it holds `main`, so the live checkout cannot switch to `main` until it is removed)?
 
 ## Next steps
-1. **New station setup (the user is moving now).** `main` has no `ai setup`, so check out this branch BEFORE running the installer. Windows, from any folder: `git clone https://github.com/JARGEES/ai_work_setup.git "$HOME\ai"`, then `git -C "$HOME\ai" checkout feat/framework-commands`, then `powershell -ExecutionPolicy Bypass -File "$HOME\ai\bootstrap\install.ps1"`. This is also the first real test of the installer; report any failure verbatim. Then fill `local/secrets.env`, open a new terminal, install and log in to the tools, run `ai setup` again. Pass: exit 0, 0 stale files. If `ai` is not recognized, see Tried & failed.
+1. **Prove the one-line setup.** `setup.cmd` and the rewritten `bootstrap/install.ps1` have never run start to finish; only parsing and pieces were tested on DanielMi. On a station that already works: `git pull`, then run `setup.cmd`; pass = exit 0, 0 stale files, `ai help` in a new terminal. Fresh proof needs a new PC or account, using the README's one line. Report failures verbatim. Until `feat/framework-commands` is merged into `main`, a fresh clone needs `git checkout feat/framework-commands` before setup, so merging is what makes the one line true.
 2. The user runs `ai live-check` in their own terminal on the new station and pastes the whole output. Do not try to run it yourself. Fix each `FAIL` using `.build/live-check/<tool>.json`. Most likely failure: `secret`, if an agent falls back to `cat .env`, which only a shell-level check would stop.
 3. Ask whether `$` in Codex lists `shape`, `plan` and the rest.
-4. Confirm on the new station that `ai help` works in a new terminal after `git pull` and re-running the installer. The PATH change has only been tested as logic on DanielMi; no installer has run it for real.
-5. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
-6. In `C:\personal\BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
+4. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
+5. In `BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
 
 ## Verify
 Run from `~/ai` with Node 22. All passed on 2026-11-04 on the DanielMi station except `ai live-check`, which was not run:
