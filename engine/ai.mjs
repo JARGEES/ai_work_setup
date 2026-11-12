@@ -606,12 +606,22 @@ function pullWorkspace() {
   else log(c.yellow(`  workspace: pull failed, continuing with the local copy - ${r.stderr.trim().split("\n")[0]}`));
 }
 
+// The handoff rule: the default branch keeps the HANDOFF.md branch index, every other branch its own
+// handoffs/<branch>.md, so branches never collide on one file when they merge.
+function handoffFile(project) {
+  const branch = spawnSync("git", ["-C", project, "symbolic-ref", "--short", "HEAD"], { encoding: "utf8" });
+  const name = branch.status === 0 ? branch.stdout.trim() : "";
+  if (!name || ["main", "master", "HEAD"].includes(name)) return "HANDOFF.md";
+  return `handoffs/${name.replace(/\//g, "-")}.md`;
+}
+
 function printResume(project) {
   log(c.bold("resume"));
-  const handoff = path.join(project, "HANDOFF.md");
-  if (!existsSync(handoff)) { log(c.dim("  no HANDOFF.md here: start the task fresh, or hand off from the tool you used last")); return; }
+  const file = handoffFile(project);
+  const handoff = path.join(project, file);
+  if (!existsSync(handoff)) { log(c.dim(`  no ${file} here: start the task fresh, or hand off from the tool you used last`)); return; }
   const updated = readFileSync(handoff, "utf8").split(/\r?\n/).find((l) => l.startsWith("updated:"));
-  if (updated) log(c.dim(`  HANDOFF.md ${updated.trim()}`));
+  if (updated) log(c.dim(`  ${file} ${updated.trim()}`));
   log(c.dim(`  from ${fwd(project)}:`));
   for (const h of machineHarnesses()) {
     const bin = TOOLS[h].bins.find(onPath);

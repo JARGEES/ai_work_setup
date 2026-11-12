@@ -1,27 +1,19 @@
 # HANDOFF
-updated: <ISO-8601 with timezone>   by: <agent/harness>   branch: <name>   head: <short sha>
+updated: <ISO-8601>   by: <agent/harness name>   branch: main   head: <short sha>
 
-## Goal
-<What the user wants and why. One paragraph. Stable across handoffs.>
+> On a feature branch your handoff is `handoffs/<branch>.md` (branch name, `/` -> `-`), not this file.
 
-## Status
-- <work item> - done | in progress | blocked
+## Project
+<one paragraph: what this repository is for>
 
-## Decisions
-- <what was decided> - <why>; rejected: <alternative> because <reason>
+## Shipped
+- `<branch>` - merged <date>, <PR link> - <point of the branch>. <2-3 lines: what it delivered, what it left open>. Handoff: `handoffs/<branch>.md`
 
-## Tried & failed
-- <approach> - failed with <exact error / test name>; diagnosis: <why>
+## Parked
+- `<branch>` - <point> - parked <date> because <reason>
 
 ## Open questions
-- <question only the user can answer> (blocks next step N)
-
-## Next steps
-1. <small, verifiable step - file, function, what proves it>
-2. ...
+<project-wide questions only the user can answer>
 
 ## Verify
-- `<exact command>` - expected: <what pass looks like>
-
-## Danger zones
-- `<path>` - <why it is fragile>
+<the default branch's standard checks and what "pass" looks like>

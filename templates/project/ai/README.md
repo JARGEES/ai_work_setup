@@ -10,4 +10,4 @@ The dot-folders at the repository root (`.claude/`, `.cursor/`, `.codex/`, `.git
 and the root `AGENTS.md` / `CLAUDE.md` are **generated from this folder**. Each tool reads them at a fixed path, so they cannot
 move. Do not edit them; edit here and run `ai regen` (needs the `~/ai` workspace). `ai regen --check` reports drift.
 
-`HANDOFF.md` at the root is the cross-tool task-state file (see the handoff contract in the generated instructions).
+`HANDOFF.md` at the root is the index of all branches on `main`; each feature branch keeps its own task state in `handoffs/<branch>.md` (see the handoff contract in the generated instructions).

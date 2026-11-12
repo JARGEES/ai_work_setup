@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// stop hook: if the working tree has changes and HANDOFF.md exists but was not touched
-// in this session's window of edits, print a reminder. Exit 0 always - this nudges, it
+// stop hook: if the working tree has changes and this branch's handoff file exists but was not
+// touched in this session's window of edits, print a reminder. The file is handoffs/<branch>.md on a
+// feature branch and the HANDOFF.md index on main/master, per the handoff rule. Exit 0 always - this nudges, it
 // never blocks. Emits Claude Code's {"systemMessage": ...} shape on stdout, which other
 // tools simply display as text.
 
@@ -21,14 +22,16 @@ const cwd = (payload && (payload.cwd || payload.workspace || payload.project_dir
 const root = sh("git rev-parse --show-toplevel", cwd);
 if (!root) process.exit(0);
 
-const handoff = path.join(root, "HANDOFF.md");
+const branch = sh("git symbolic-ref --short HEAD", root);
+const file = !branch || ["main", "master", "HEAD"].includes(branch) ? "HANDOFF.md" : `handoffs/${branch.replace(/\//g, "-")}.md`;
+const handoff = path.join(root, file);
 if (!existsSync(handoff)) process.exit(0);
 
 const status = sh("git status --porcelain", root);
 if (!status) process.exit(0); // clean tree: nothing to hand off
 
 const changed = status.split("\n").map((l) => l.slice(3).trim());
-if (changed.some((f) => f === "HANDOFF.md")) process.exit(0); // already being updated
+if (changed.some((f) => f === file)) process.exit(0); // already being updated
 
 // Is HANDOFF.md older than the newest changed file? Then it is stale.
 let newest = 0;
@@ -39,7 +42,7 @@ const handoffM = statSync(handoff).mtimeMs;
 if (newest <= handoffM) process.exit(0);
 
 const msg =
-  `HANDOFF.md is older than ${changed.length} changed file(s). ` +
-  `If you are about to stop or switch tools, run /handoff (or update HANDOFF.md) so the next session can continue.`;
+  `${file} is older than ${changed.length} changed file(s). ` +
+  `If you are about to stop or switch tools, run /handoff (or update it) so the next session can continue.`;
 process.stdout.write(JSON.stringify({ systemMessage: msg }) + "\n");
 process.exit(0);

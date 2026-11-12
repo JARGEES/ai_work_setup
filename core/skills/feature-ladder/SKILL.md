@@ -51,7 +51,7 @@ updated: <ISO date>   owner: <human>   rungs done: <1-4>
 **Verification** <the checks that must pass to call this done>
 
 ## 4. Build log
-<append per session: what changed, what was verified, what moved to HANDOFF.md>
+<append per session: what changed, what was verified, what moved to the handoff file>
 ```
 
 ## Rules per rung
@@ -62,7 +62,7 @@ updated: <ISO date>   owner: <human>   rungs done: <1-4>
 
 **Low-level design** - contracts are exact enough to implement against without re-deciding anything. Every task carries the command that proves it. A task touching more than about five files is two tasks.
 
-**Build** - follow the implement rules: small steps, tests alongside, tree green between steps, commit per task. Append to the build log as you go; move session state to `HANDOFF.md`, not into this file.
+**Build** - follow the implement rules: small steps, tests alongside, tree green between steps, commit per task. Append to the build log as you go; move session state to the branch's handoff file (`handoffs/<branch>.md`), not into this file.
 
 ## Where this fits
-`HANDOFF.md` carries *session* state (where we stopped, what to do next). This document carries *feature* state (what was decided and why). A project with its own planning system - a tasks/progress/decisions set - keeps that as the source of record; then this ladder feeds it rather than replacing it, and you say which you are using.
+The branch's handoff file carries *session* state (where we stopped, what to do next). This document carries *feature* state (what was decided and why). A project with its own planning system - a tasks/progress/decisions set - keeps that as the source of record; then this ladder feeds it rather than replacing it, and you say which you are using.

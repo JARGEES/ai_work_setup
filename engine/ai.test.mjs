@@ -176,11 +176,17 @@ try {
   const loose = path.join(root, "loose");
   mkdirSync(loose);
   const unattached = aiIn("connect", loose);
+  const onBranch = path.join(root, "on-branch");
+  mkdirSync(path.join(onBranch, "handoffs"), { recursive: true });
+  for (const a of [["init", "-q", "-b", "main"], ["checkout", "-q", "-b", "feat/paper-trading"]]) spawnSync("git", ["-C", onBranch, ...a]);
+  writeFileSync(path.join(onBranch, "handoffs", "feat-paper-trading.md"), "# HANDOFF\nupdated: 2026-11-12   by: test   branch: feat/paper-trading\n");
+  const branchConnect = aiIn("connect", onBranch);
   const connectCases = [
     // [name, passes]
     ["connect in an attached project regenerates its tool files", connected.status === 0 && /"rea"/.test(projFile(".mcp.json"))],
     ["connect leaves a workspace that is not a git checkout as it is", connected.stdout.includes("workspace: not a git checkout")],
     ["connect points at the project's HANDOFF.md", /resume\n.*HANDOFF\.md/.test(connected.stdout)],
+    ["connect on a feature branch points at that branch's handoff file", /handoffs\/feat-paper-trading\.md updated: 2026-11-12/.test(branchConnect.stdout)],
     ["connect in a folder without the workspace says how to attach it", unattached.status === 0 && unattached.stdout.includes(`ai init ${loose.replace(/\\/g, "/")} --profile`)],
   ];
   for (const [name, ok] of connectCases) {
