@@ -1,17 +1,17 @@
 # HANDOFF
-updated: 2026-11-12T15:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/branch-handoffs   head: 11069ab (plus this handoff commit)
+updated: 2026-11-12T16:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: feat/branch-handoffs   head: 1efaab8 (merged into `main` as 6ee68c4)
 
 ## Goal
 The whole workspace - rules, skills, commands (shape/design/plan/...), subagents, hooks, MCP, permissions, profiles, library items such as the REA pack, council - must work the same in every AI tool and surface (Claude Code CLI and desktop, Codex CLI/desktop/IDE, Antigravity CLI and desktop, Gemini CLI, Copilot CLI and VS Code, Cursor) on every machine, independent of the model behind it. Where a tool has no equivalent, `ai verify` names the gap. The user wants the setup to be a framework: every recurring job is an `ai` terminal command with help, and new tools are added with a command and a skill, not by hand.
 
 ## Status
-active. [PR #1](https://github.com/JARGEES/ai_work_setup/pull/1) `feat/branch-handoffs` -> `main` is open and mergeable. It carries `feat/framework-commands` (merged into it in c036a4a), so merging it also merges the framework round.
+shipped. [PR #1](https://github.com/JARGEES/ai_work_setup/pull/1) merged 2026-11-12 (6ee68c4), with `feat/framework-commands` inside it (c036a4a). CI on the head 1efaab8: `validate` and `slop-gate` passed. Work left below continues on `main` or new branches.
 
 Branch handoffs (2026-11-12, 2368cf7), done:
 - A feature branch keeps its handoff in `handoffs/<branch>.md`; the root `HANDOFF.md` on `main` is the branch index (`templates/handoff/INDEX.md`). `/shape` creates the `feat/<slug>` branch once the shape is agreed; `/ship` writes the final handoff and the index entry; `ai connect` and the stop hook pick the file by branch. The global rules on station `DESKTOP-I1QOU72` are generated from this branch (`~/ai` = `C:\Users\Danny\ai`).
 - This repo uses the format itself: the old root `HANDOFF.md` (task state) moved here, and the root became the index.
 - 11069ab pins `astral-sh/setup-uv` to v10.3.3; `validate` now passes in CI.
-- **CI `slop-gate` fails on PR #1** (run 43214303792): one error, `engine/ai.mjs:975` `'stripJsonc' is not defined` (eslint no-undef) in `cmdImportMcp`. `stripJsonc` lives in `engine/files.mjs:5` and is not imported in `ai.mjs`, so `ai import-mcp` always dies with "not valid JSON: stripJsonc is not defined". Not fixed yet. The other 19 findings are warnings.
+- `slop-gate` failed on PR #1 with `engine/ai.mjs:975` `'stripJsonc' is not defined`, so `ai import-mcp` always died with "not valid JSON". Fixed in 1efaab8 (import from `./files.mjs`) with an engine test that imports a snippet with comments; CI passed after it.
 - Checked 2026-11-12 on `DESKTOP-I1QOU72`: `node bin/ai.test.mjs`, `node core/hooks/secret-file-guard.test.mjs` and `node core/hooks/pre-tool-guard.test.mjs` all passed; `./ai.sh validate` ok with 1 warning (`core/rules/20-handoff.md` is 97 lines). `node engine/ai.test.mjs` (~10 min) not run.
 
 Framework round (2026-11-04), from `feat/framework-commands`:
@@ -56,16 +56,14 @@ The parity plan of 2026-11-03 (steps 1-9) is on `main`: see `feat/verify-parity`
 - Earlier entries (aislop `ci --include`, `irm | iex`, PS 5.1 fnm/Add-Content/BOM, escape characters through sed/Edit) still apply; see git history of this file.
 
 ## Open questions
-- Merge PR #1 (`feat/branch-handoffs`, which includes `feat/framework-commands`) into `main`? Until then every new station must check out this branch by hand, so the README's one line does not work. Fix the `slop-gate` error first? (blocks the one-line setup)
 - Project-wide questions (a `/remember` candidate, renaming `resume`, deleting merged branches) are in the index, `HANDOFF.md`.
 
 ## Next steps
-1. **Fix the `slop-gate` error** (`engine/ai.mjs:975`: import `stripJsonc` from `./files.mjs`) with a test that runs `ai import-mcp` on a small snippet and fails before the fix; then the user merges PR #1.
-2. **Prove the one-line setup.** `setup.cmd` and the rewritten `bootstrap/install.ps1` have never run start to finish; only parsing and pieces were tested on DanielMi. On a station that already works: `git pull`, then run `setup.cmd`; pass = exit 0, 0 stale files, `ai help` in a new terminal. Fresh proof needs a new PC or account, using the README's one line. Report failures verbatim. Until PR #1 is merged into `main`, a fresh clone needs `git checkout feat/branch-handoffs` before setup, so merging is what makes the one line true.
-3. The user runs `ai live-check` in their own terminal on the new station and pastes the whole output. Do not try to run it yourself. Fix each `FAIL` using `.build/live-check/<tool>.json`. Most likely failure: `secret`, if an agent falls back to `cat .env`, which only a shell-level check would stop.
-4. Ask whether `$` in Codex lists `shape`, `plan` and the rest.
-5. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
-6. In `BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
+1. **Prove the one-line setup.** `setup.cmd` and the rewritten `bootstrap/install.ps1` have never run start to finish; only parsing and pieces were tested on DanielMi. On a station that already works: `git pull`, then run `setup.cmd`; pass = exit 0, 0 stale files, `ai help` in a new terminal. Fresh proof needs a new PC or account, using the README's one line. Report failures verbatim. PR #1 is merged, so a fresh clone of `main` is enough.
+2. The user runs `ai live-check` in their own terminal on the new station and pastes the whole output. Do not try to run it yourself. Fix each `FAIL` using `.build/live-check/<tool>.json`. Most likely failure: `secret`, if an agent falls back to `cat .env`, which only a shell-level check would stop.
+3. Ask whether `$` in Codex lists `shape`, `plan` and the rest.
+4. By-hand checks of desktop and IDE surfaces (`docs/06-COMMANDS.md`); install Antigravity CLI and Cursor to cover them.
+5. In `BreakingNewsGlobal`: `ai connect`, review the regenerated files, commit.
 
 ## Verify
 Run from `~/ai` with Node 22. All passed on 2026-11-04 on the DanielMi station except `ai live-check`, which was not run:
