@@ -28,7 +28,7 @@ jobs:
         run: node engine/ai.test.mjs
       - name: validate canonical tree
         run: node engine/ai.mjs validate
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.3
       - name: validate skill eval specs (no model calls)
         run: for s in evals/*.eval.yaml; do uvx --from caliper-eval==0.19.1 caliper validate "$s"; done
       - name: global generate into a scratch HOME
