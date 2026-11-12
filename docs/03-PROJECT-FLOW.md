@@ -25,7 +25,7 @@ ai init --profile python-api
 What `init-project` does, in order:
 
 1. **Detects** the repo (git root, existing `AGENTS.md`/`CLAUDE.md`/`.cursor/` etc.). Existing tool files are **imported** into `.rulesync/rules/` (rulesync `import`) rather than overwritten, then flagged for you to reconcile.
-2. **Copies templates** → `AGENTS.md` (header skeleton), `HANDOFF.md` (empty schema), `.rulesync/` (empty tree), appends `.gitignore` lines (`.rulesync.local/`, `*.local.md`).
+2. **Copies templates** → `AGENTS.md` (header skeleton), `HANDOFF.md` (empty branch index), `.rulesync/` (empty tree), appends `.gitignore` lines (`.rulesync.local/`, `*.local.md`).
 3. **Resolves the profile** `python-api` → copies the listed library items into the project:
    ```
    .rulesync/rules/task-implement.md   task-debug.md   task-review.md
@@ -49,7 +49,8 @@ billing-api/
 ├── AGENTS.md                        ← YOU edit the header; the generator appends the merged rules below a marker
 ├── CLAUDE.md                        ← generated: "@AGENTS.md"
 ├── GEMINI.md                        ← generated (Gemini/Antigravity also read AGENTS.md; kept for older versions)
-├── HANDOFF.md                       ← living handoff state
+├── HANDOFF.md                       ← branch index (on main): shipped and parked branches
+├── handoffs/<branch>.md             ← each branch's living handoff state
 ├── ai/rulesync/                     ← project canonical tree (commit)
 ├── ai/rulesync.local/               ← machine-only overlay (gitignored)
 ├── .agents/ skills/ agents/ hooks.json mcp_config.json  ← generated: Codex and Antigravity (commands arrive as call-only skills for Codex)
@@ -113,10 +114,10 @@ agent:  (code-review skill) findings with file:line evidence
 
 ### Leaving
 ```
-you:    /handoff                      (or just close — the session-end hook reminds you if HANDOFF.md is stale)
+you:    /handoff                      (or just close — the session-end hook reminds you if the handoff is stale)
 agent:  runs the handoff skill:
           - reads git log/diff since last handoff, test status, open TODOs, the plan file
-          - rewrites HANDOFF.md:
+          - rewrites handoffs/feat-proration.md:
               updated: 2026-09-12T16:40  by: <harness>  branch: feat/proration  head: 3f9c1a2
               ## Goal        proration on mid-cycle plan change
               ## Status      service logic done + tested; migration written; endpoint wiring NOT started
@@ -132,11 +133,13 @@ agent:  runs the handoff skill:
 ### Arriving — different harness, or different machine after `git pull`, or the web
 ```
 you:    /resume
-agent:  reads HANDOFF.md → runs the Verify commands → confirms head matches (or reports drift)
+agent:  reads handoffs/feat-proration.md → runs the Verify commands → confirms head matches (or reports drift)
         → "State: service logic complete and green (42 tests). Endpoint wiring not started.
            One open question about downgrades blocks step 3, not step 1. Start step 1?"
 ```
-No re-explaining. `ai connect` prints what to type per installed tool: `/resume` in Claude Code, `$resume` in Codex, `resume from HANDOFF.md` in the others (Copilot and Antigravity have a built-in `/resume` that opens old sessions). Claude web and Codex cloud read the committed `AGENTS.md` and `HANDOFF.md`.
+No re-explaining. `ai connect` prints what to type per installed tool: `/resume` in Claude Code, `$resume` in Codex, `resume from the handoff file` in the others (Copilot and Antigravity have a built-in `/resume` that opens old sessions). Claude web and Codex cloud read the committed `AGENTS.md` and the branch's handoff file.
+
+On `main`, `/resume` reads the index instead and lists each live branch's `updated:` line and Status from `git show origin/<branch>:handoffs/<branch>.md`. `/ship` writes the branch's final handoff and adds its entry to the index under **Shipped**.
 
 ### Two harnesses at the same time (optional, after review)
 If `concord-mcp` is enabled in the profile, each agent claims files before editing; overlaps are flagged and they negotiate. Without it: split by directory and use `HANDOFF.md` sections per agent.

@@ -14,8 +14,12 @@ jobs:
           node-version: 22
       - run: npm install -g "rulesync@$(node -p "require('./engine/config.json').rulesync")"
       - run: npm install -g aislop@0.18.1
+      - name: ai command tests
+        run: node bin/ai.test.mjs
       - name: guard hook tests
         run: node core/hooks/pre-tool-guard.test.mjs
+      - name: secret file hook tests
+        run: node core/hooks/secret-file-guard.test.mjs
       - name: slop hook tests
         run: node core/hooks/aislop-check.test.mjs
         env:
@@ -24,7 +28,7 @@ jobs:
         run: node engine/ai.test.mjs
       - name: validate canonical tree
         run: node engine/ai.mjs validate
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.3.3
       - name: validate skill eval specs (no model calls)
         run: for s in evals/*.eval.yaml; do uvx --from caliper-eval==0.19.1 caliper validate "$s"; done
       - name: global generate into a scratch HOME

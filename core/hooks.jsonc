@@ -1,6 +1,6 @@
 {
   // Canonical lifecycle hooks. Paths use the {{HOOKS_DIR}} placeholder which the engine
-  // replaces with an absolute path (global sync) or ".rulesync/hooks" (project regen).
+  // replaces with an absolute path (global sync) or "ai/rulesync/hooks" (project regen).
   // Scripts are Node so they behave identically on Windows and Unix.
   "version": 1,
   "hooks": {
@@ -20,17 +20,24 @@
   },
   // Matchers above are Claude Code tool names; Codex matches them too (apply_patch answers to Edit|Write).
   // The tools below name their tools differently, so each gets its own matchers. An event listed
-  // here replaces the shared one for that tool.
+  // here replaces the shared one for that tool. Tools whose permission settings cannot deny files
+  // by glob also get secret-file-guard.
   // Copilot: matcher must match the whole tool name (docs.github.com/en/copilot/reference/hooks-reference)
   "copilot": {
     "hooks": {
-      "preToolUse": [{ "matcher": "bash|powershell", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool copilot" }],
+      "preToolUse": [
+        { "matcher": "bash|powershell", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool copilot" },
+        { "matcher": "view|edit|create", "command": "node \"{{HOOKS_DIR}}/secret-file-guard.mjs\" --tool copilot" }
+      ],
       "postToolUse": [{ "matcher": "edit|create", "command": "node \"{{HOOKS_DIR}}/aislop-check.mjs\" --tool copilot" }]
     }
   },
   "copilotcli": {
     "hooks": {
-      "preToolUse": [{ "matcher": "bash|powershell", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool copilot" }],
+      "preToolUse": [
+        { "matcher": "bash|powershell", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool copilot" },
+        { "matcher": "view|edit|create", "command": "node \"{{HOOKS_DIR}}/secret-file-guard.mjs\" --tool copilot" }
+      ],
       "postToolUse": [{ "matcher": "edit|create", "command": "node \"{{HOOKS_DIR}}/aislop-check.mjs\" --tool copilot" }]
     }
   },
@@ -44,14 +51,30 @@
   // Antigravity (antigravity.google/docs/hooks): PostToolUse cannot send text back to the agent, so no slop check.
   "antigravity-cli": {
     "hooks": {
-      "preToolUse": [{ "matcher": "run_command", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool antigravity" }],
+      "preToolUse": [
+        { "matcher": "run_command", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool antigravity" },
+        { "matcher": "view_file|write_to_file|replace_file_content|multi_replace_file_content", "command": "node \"{{HOOKS_DIR}}/secret-file-guard.mjs\" --tool antigravity" }
+      ],
       "postToolUse": []
     }
   },
   "antigravity-ide": {
     "hooks": {
-      "preToolUse": [{ "matcher": "run_command", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool antigravity" }],
+      "preToolUse": [
+        { "matcher": "run_command", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\" --tool antigravity" },
+        { "matcher": "view_file|write_to_file|replace_file_content|multi_replace_file_content", "command": "node \"{{HOOKS_DIR}}/secret-file-guard.mjs\" --tool antigravity" }
+      ],
       "postToolUse": []
+    }
+  },
+  // Gemini CLI (geminicli.com/docs/reference/tools): engine/gemini_cli.mjs reads this block; rulesync has no target for it.
+  "gemini-cli": {
+    "hooks": {
+      "preToolUse": [
+        { "matcher": "run_shell_command", "command": "node \"{{HOOKS_DIR}}/pre-tool-guard.mjs\"" },
+        { "matcher": "read_file|write_file|replace", "command": "node \"{{HOOKS_DIR}}/secret-file-guard.mjs\"" }
+      ],
+      "postToolUse": [{ "matcher": "write_file|replace", "command": "node \"{{HOOKS_DIR}}/aislop-check.mjs\" --tool gemini-cli" }]
     }
   }
 }

@@ -9,7 +9,7 @@ globs: ["**/*"]
 
 Follow this loop for every non-trivial task. Skip steps only when they clearly do not apply, and say which ones you skipped.
 
-1. **Understand.** Read `HANDOFF.md` if present. Read the relevant code before changing it. Restate the goal in one sentence if there is any ambiguity.
+1. **Understand.** Read the branch's handoff file if present (`handoffs/<branch>.md`; on the default branch, the `HANDOFF.md` index). Read the relevant code before changing it. Restate the goal in one sentence if there is any ambiguity.
 2. **Plan.** For anything touching more than two or three files, or anything with unclear scope, write a short plan first (see the planning skill): ordered tasks, risks, and the exact commands that will prove it works. Show the plan before implementing when the task is large or the approach is debatable.
 3. **Implement** in small, coherent steps. Keep the code compiling and the tests passing between steps. Follow the project's existing conventions over your own preferences.
 4. **Verify.** Run the checks named in the plan or in the project's `AGENTS.md` (tests, lint, type-check, build). Read the output; do not assume.

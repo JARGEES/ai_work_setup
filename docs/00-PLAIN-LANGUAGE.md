@@ -32,7 +32,7 @@ The workspace fixes both: **write everything once, in one folder; a small script
 | **Generate** / **sync** | The step that reads the source of truth and writes the copies each program expects. | The photocopier. |
 | **rulesync** | The specific open-source photocopier program we're planning to use. | The brand of photocopier. |
 | **Profile** | A named preset: "for a Python web project, include these rules, these skills, these abilities." | A playlist. |
-| **Handoff** / `HANDOFF.md` | A structured note the agent writes before you switch tools or stop: what's done, what failed, what's next, how to check. The next agent reads it first. | The shift-change note a nurse leaves for the next nurse. |
+| **Handoff** / `handoffs/<branch>.md` | A structured note the agent writes before you switch tools or stop: what's done, what failed, what's next, how to check. One per branch; on `main` the root `HANDOFF.md` is the list of all branches. The next agent reads it first. | The shift-change note a nurse leaves for the next nurse. |
 | **Cloud agent** | The same tools, but running on the vendor's servers against your GitHub repo — no install, works from a browser or phone. | Working from a hotel via the company's laptop instead of yours. |
 | **Repo / clone / pull / push** | Git basics: a repo is a versioned folder; clone = download a copy; pull = get updates; push = upload yours. | Shared Dropbox folder with history. |
 
@@ -86,7 +86,7 @@ Plus two you type inside the agent: **`/handoff`** (write the shift note, commit
 1. You install the workspace on your desktop: `install` → clone `~/ai` → put your API keys in `local/secrets.env` → `sync`.
 2. You open your `billing-api` project and run `init-project --profile python-api`. The project now contains your handbook + Python chapters in every tool's format. You commit and push.
 3. You open the project in **Claude Code** and say "add proration". It follows your handbook, uses the debugging recipe when a test fails, asks the database specialist to check the migration, and commits.
-4. You type `/handoff`. It writes `HANDOFF.md`: done / failed / open questions / next steps / how to verify. Commits and pushes.
+4. You type `/handoff`. It writes the branch's handoff file, `handoffs/<branch>.md`: done / failed / open questions / next steps / how to verify. Commits and pushes.
 5. On your laptop that evening you `git pull`, open the same project in **Codex**, type `/resume`. Codex reads the note, re-runs the verify commands, and says "service logic done and green; endpoint wiring next — start?" Nothing re-explained.
 6. From your phone you open the repo in Claude on the web and ask for a review. It reads the same committed handbook and note.
 7. A month later you improve one rule in `~/ai/core/rules/30-quality.md`, push. Every computer picks it up at next login; each project picks it up the next time you run `regen` there.

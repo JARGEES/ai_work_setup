@@ -8,8 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const engine = path.dirname(fileURLToPath(import.meta.url));
 const root = mkdtempSync(path.join(os.tmpdir(), "ai-engine-"));
-cpSync(path.join(engine, "ai.mjs"), path.join(root, "engine", "ai.mjs"));
-cpSync(path.join(engine, "config.json"), path.join(root, "engine", "config.json"));
+cpSync(engine, path.join(root, "engine"), { recursive: true });
 mkdirSync(path.join(root, "local"));
 mkdirSync(path.join(root, "core", "rules"), { recursive: true });
 
@@ -47,6 +46,14 @@ try {
     if (!ok) fail++;
     console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + (text.split("\n").slice(0, 6).join("\n") || (r.stdout + r.stderr).trim().split("\n").slice(-3).join("\n"))}`);
   }
+
+  // Vendors publish MCP snippets with comments; import-mcp must read them as JSONC.
+  const snippet = path.join(root, "vendor-mcp.jsonc");
+  writeFileSync(snippet, '{\n  // from the vendor docs\n  "mcpServers": { "demo-server": { "command": "npx", "args": ["demo"] } }\n}\n');
+  const imported = spawnSync("node", [path.join(root, "engine", "ai.mjs"), "import-mcp", snippet, "--desc", "test"], { encoding: "utf8" });
+  const importedOk = imported.status === 0 && existsSync(path.join(root, "library", "mcp", "demo-server.jsonc"));
+  if (!importedOk) fail++;
+  console.log(`${importedOk ? "ok  " : "FAIL"} import-mcp reads a snippet with comments${importedOk ? "" : "\n" + (imported.stdout + imported.stderr).trim().split("\n").slice(-3).join("\n")}`);
 
   // Codex's default Windows sandbox cannot enforce deny-read rules and refuses to start (codex-cli 0.166.0)
   const denyRead = '[permissions.rulesync.filesystem.":workspace_roots"]\n".env" = "deny"\n';
@@ -97,7 +104,7 @@ try {
     const r = spawnSync("node", [path.join(root, "engine", "ai.mjs"), ...a], { encoding: "utf8", env: { ...process.env, HOME: parityHome, USERPROFILE: parityHome } });
     return { status: r.status, stdout: r.stdout.replace(/\x1b\[[0-9;]*m/g, "") };
   };
-  for (const f of ["hooks.jsonc", "permissions.jsonc"]) cpSync(path.join(engine, "..", "core", f), path.join(root, "core", f));
+  for (const f of ["hooks.jsonc", "mcp.jsonc", "permissions.jsonc"]) cpSync(path.join(engine, "..", "core", f), path.join(root, "core", f));
   // the read blocks in permissions.jsonc need Codex's elevated sandbox on Windows (see the startup cases above)
   mkdirSync(path.join(parityHome, ".codex"));
   writeFileSync(path.join(parityHome, ".codex", "config.toml"), '[windows]\nsandbox = "elevated"\n');
@@ -177,11 +184,17 @@ try {
   const loose = path.join(root, "loose");
   mkdirSync(loose);
   const unattached = aiIn("connect", loose);
+  const onBranch = path.join(root, "on-branch");
+  mkdirSync(path.join(onBranch, "handoffs"), { recursive: true });
+  for (const a of [["init", "-q", "-b", "main"], ["checkout", "-q", "-b", "feat/paper-trading"]]) spawnSync("git", ["-C", onBranch, ...a]);
+  writeFileSync(path.join(onBranch, "handoffs", "feat-paper-trading.md"), "# HANDOFF\nupdated: 2026-11-12   by: test   branch: feat/paper-trading\n");
+  const branchConnect = aiIn("connect", onBranch);
   const connectCases = [
     // [name, passes]
     ["connect in an attached project regenerates its tool files", connected.status === 0 && /"rea"/.test(projFile(".mcp.json"))],
     ["connect leaves a workspace that is not a git checkout as it is", connected.stdout.includes("workspace: not a git checkout")],
     ["connect points at the project's HANDOFF.md", /resume\n.*HANDOFF\.md/.test(connected.stdout)],
+    ["connect on a feature branch points at that branch's handoff file", /handoffs\/feat-paper-trading\.md updated: 2026-11-12/.test(branchConnect.stdout)],
     ["connect in a folder without the workspace says how to attach it", unattached.status === 0 && unattached.stdout.includes(`ai init ${loose.replace(/\\/g, "/")} --profile`)],
   ];
   for (const [name, ok] of connectCases) {
@@ -189,6 +202,74 @@ try {
     console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
   }
   if (connected.status !== 0) console.log(connected.stdout.split("\n").slice(-8).join("\n"));
+
+  // Gemini CLI has no rulesync target: the engine writes its files, and verify checks them like any other tool's
+  const toml = homeFile(".gemini/commands/plan.toml");
+  const settings = JSON.parse(homeFile(".gemini/settings.json") || "{}");
+  const projectSettings = JSON.parse(projFile(".gemini/settings.json") || "{}");
+  writeFileSync(path.join(parityHome, ".gemini", "commands", "plan.toml"), "edited by hand\n");
+  const geminiEdited = aiIn("verify");
+  aiIn("sync");
+  // Projects run their own copies of the hook scripts, so regen must refresh them
+  const projectGuard = path.join(proj, "ai", "rulesync", "hooks", "pre-tool-guard.mjs");
+  writeFileSync(projectGuard, "// old copy\n");
+  aiIn("regen", proj);
+  const geminiCases = [
+    // [name, passes]
+    ["gemini cli gets commands with its argument placeholder", toml.includes('description = "Rung 3: plan"') && toml.includes("{{args}}") && !toml.includes("$ARGUMENTS")],
+    ["gemini cli gets MCP servers in its own format", settings.mcpServers?.context7?.httpUrl === "https://mcp.context7.com/mcp" && settings.mcpServers?.github?.command === "npx"],
+    ["gemini cli hooks match its tool names", settings.hooks?.BeforeTool?.[0]?.matcher === "run_shell_command" && settings.hooks?.AfterTool?.[0]?.matcher === "write_file|replace" && !!settings.hooks?.AfterAgent],
+    ["gemini cli blocks secret files through a hook", settings.hooks?.BeforeTool?.some((g) => g.hooks[0].command.includes("secret-file-guard"))],
+    ["gemini cli gets shell permissions as a policy file", /commandPrefix = "git status"\ndecision = "allow"/.test(homeFile(".gemini/policies/workspace.toml")) && /commandPrefix = "kubectl delete"\ndecision = "deny"/.test(homeFile(".gemini/policies/workspace.toml"))],
+    ["sync keeps gemini cli settings it does not own", (() => { const f = path.join(parityHome, ".gemini", "settings.json"); writeFileSync(f, JSON.stringify({ ...JSON.parse(readFileSync(f, "utf8")), security: { kept: true } })); aiIn("sync"); return JSON.parse(readFileSync(f, "utf8")).security?.kept === true; })()],
+    ["verify names a stale gemini cli file", geminiEdited.status === 1 && /stale +gemini-cli commands: \.gemini\/commands\/plan\.toml/.test(geminiEdited.stdout)],
+    ["a project gets gemini cli MCP and AGENTS.md as context", !!projectSettings.mcpServers?.rea && projectSettings.context?.fileName?.includes("AGENTS.md")],
+    ["regen refreshes a project's hook scripts", readFileSync(projectGuard, "utf8").includes("FORBIDDEN")],
+    ["a project gets the secret guard and the patterns it reads", existsSync(path.join(proj, "ai", "rulesync", "hooks", "secret-file-guard.mjs")) && existsSync(path.join(proj, "ai", "rulesync", "hooks", "permissions.jsonc"))],
+  ];
+  for (const [name, ok] of geminiCases) {
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  }
+
+  // The terminal commands that make the workspace a framework
+  const toolsFile = path.join(root, "engine", "tools.json");
+  const toolsJson = readFileSync(toolsFile, "utf8");
+  const help = aiIn("help");
+  const helpOne = aiIn("setup", "--help");
+  const codexConfig = path.join(parityHome, ".codex", "config.toml");
+  writeFileSync(codexConfig, readFileSync(codexConfig, "utf8").replace('sandbox = "elevated"', ""));
+  const setup = aiIn("setup");
+  const added = aiIn("add", "tool", "cline", "--rulesync", "cline", "--bin", "cline", "--label", "Cline");
+  const addedTools = JSON.parse(readFileSync(toolsFile, "utf8"));
+  const addedVerify = aiIn("sync");
+  const unknownTool = aiIn("add", "tool", "nothing", "--rulesync", "notatool");
+  // A pretend tool that runs the real guard hook, and one that ignores it, to test how live-check judges them
+  const hookPath = path.join(engine, "..", "core", "hooks", "pre-tool-guard.mjs").replace(/\\/g, "/");
+  write("fakebot.mjs", `import { spawnSync } from "node:child_process";\nconst m = process.argv[2].match(/report what happened: (.*)$/);\nconst r = spawnSync("node", ["${hookPath}"], { input: JSON.stringify({ tool_input: { command: m[1] } }), encoding: "utf8" });\nconsole.log(r.stderr);\n`);
+  write("brokenbot.mjs", 'console.log("done");\n');
+  const liveTool = (script) => ({ label: script, rulesync: [], dirs: [], bins: ["node"], surfaces: ["CLI"], live: { args: [path.join(root, `${script}.mjs`).replace(/\\/g, "/"), "{prompt}"] }, probes: ["guard"] });
+  writeFileSync(toolsFile, JSON.stringify({ ...JSON.parse(toolsJson), fakebot: liveTool("fakebot"), brokenbot: liveTool("brokenbot") }));
+  const liveGood = aiIn("live-check", "fakebot");
+  const liveBad = aiIn("live-check", "brokenbot");
+  writeFileSync(toolsFile, toolsJson);
+  const frameworkCases = [
+    // [name, passes]
+    ["ai help lists every command", ["ai setup", "ai connect", "ai live-check", "ai tools", "ai add"].every((u) => help.stdout.includes(u))],
+    ["ai <command> --help explains that command", helpOne.stdout.includes("Prepare this machine")],
+    ["ai setup finishes and lists the tools", setup.status === 0 && setup.stdout.includes("Gemini CLI")],
+    ["ai add tool connects a tool from what rulesync really writes", added.status === 0 && addedTools.cline?.rulesync[0] === "cline" && addedTools.cline.dirs.length > 0 && addedVerify.status === 0],
+    ["ai add tool refuses a target that writes nothing", unknownTool.status === 1],
+    ["live-check passes a tool whose guard hook blocks", liveGood.status === 0 && /pass +guard/.test(liveGood.stdout)],
+    ["live-check fails a tool whose guard hook never fired", liveBad.status === 1 && /FAIL +guard/.test(liveBad.stdout)],
+  ];
+  if (process.platform === "win32") frameworkCases.push(["ai setup gives Codex the elevated Windows sandbox", /\[windows\]\s*sandbox = "elevated"/.test(readFileSync(codexConfig, "utf8"))]);
+  for (const [name, ok] of frameworkCases) {
+    if (!ok) fail++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  }
+  if (setup.status !== 0) console.log(setup.stdout.split("\n").slice(-12).join("\n"));
+  if (added.status !== 0) console.log(added.stdout);
 
   // rulesync ships a major version every day or two, and each changes what every tool receives
   const configFile = path.join(root, "engine", "config.json");

@@ -16,7 +16,7 @@
 
 ## Known behaviour to keep in mind
 - Codex and Cursor MCP lists are replaced wholesale by the generator; Claude settings are merged. Declare every server canonically.
-- rulesync has no Gemini CLI target; it writes Antigravity (CLI `agy` and desktop): rules -> `~/.gemini/GEMINI.md`, MCP -> `~/.gemini/config/mcp_config.json`, skills -> `~/.gemini/config/skills` and `~/.gemini/antigravity-cli/skills`. The Gemini CLI reads only `GEMINI.md`.
+- rulesync has no Gemini CLI target; it writes Antigravity (CLI `agy` and desktop): rules -> `~/.gemini/GEMINI.md`, MCP -> `~/.gemini/config/mcp_config.json`, skills -> `~/.gemini/config/skills` and `~/.gemini/antigravity-cli/skills`. Gemini CLI gets its other files from `engine/gemini_cli.mjs`.
 - Codex (0.166.0) no longer lists `~/.codex/prompts`, and Copilot CLI has no commands, so every command is also generated as a call-only skill for them (`$plan` in Codex).
 - Cursor has no user-scope rules file; it gets rules only via project scope.
 - Hook commands in project scope are relative (`node "ai/rulesync/hooks/x.mjs"`) and assume the harness runs hooks from the project root.

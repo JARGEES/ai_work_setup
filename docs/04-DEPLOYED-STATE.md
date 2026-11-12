@@ -111,4 +111,4 @@ Claude web, Codex cloud, Copilot coding agent, Cursor background agents clone th
 | New profile for a project type | `profiles/<name>.jsonc` → `validate` |
 | See what changed in the workspace lately | `git -C ~/ai log --oneline -20` |
 | Rotate a secret | edit `local/secrets.env` on each machine; nothing in git changes |
-| Set up a new computer | clone the repo to `~/ai`, then run `bootstrap/install.ps1` (or `install.sh`) from the clone - the repo is private, so raw download links return 404 (see README) |
+| Set up a new computer | Windows: the one line in the README. macOS/Linux: clone to `~/ai`, then `bash ~/ai/bootstrap/install.sh`. The repo is private, so raw download links return 404 |

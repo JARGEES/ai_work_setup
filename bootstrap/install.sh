@@ -3,8 +3,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/JARGEES/ai_work_setup/main/bootstrap/install.sh | AI_REPO=https://github.com/JARGEES/ai_work_setup.git bash
 # or, if the repo is already cloned:  ~/ai/bootstrap/install.sh
 #
-# Ensures git + Node 22 (fnm) + rulesync, clones/updates ~/ai, creates local/ files, runs `ai sync`,
-# lists missing harness CLIs with install commands, runs `ai verify`. Never installs a harness for you.
+# Ensures git + Node 22 (fnm), clones/updates ~/ai, adds the secrets loader + `ai` alias to your shell profile,
+# then runs `ai setup`. Never installs an AI tool for you.
 set -euo pipefail
 REPO="${AI_REPO:-}"
 DEST="${AI_DEST:-$HOME/ai}"
@@ -31,16 +31,6 @@ elif [ -n "$REPO" ]; then git clone "$REPO" "$DEST"
 else echo "No workspace at $DEST and AI_REPO not set. Re-run with AI_REPO=https://github.com/JARGEES/ai_work_setup.git"; exit 1; fi
 chmod +x "$DEST/ai.sh" "$DEST/bootstrap/install.sh" 2>/dev/null || true
 
-# after the clone: the workspace pins the rulesync version in engine/config.json
-step "rulesync"
-WANT="$(cd "$DEST" && node -p "require('./engine/config.json').rulesync")"
-[ "$(rulesync --version 2>/dev/null)" = "$WANT" ] || npm install -g "rulesync@$WANT" >/dev/null
-rulesync --version
-
-step "local/ (machine-only files)"
-mkdir -p "$DEST/local"
-[ -f "$DEST/local/secrets.env" ] || { cp "$DEST/bootstrap/secrets.example.env" "$DEST/local/secrets.env"; printf '\033[33mcreated local/secrets.env - fill in values\033[0m\n'; }
-[ -f "$DEST/local/machine.jsonc" ] || printf '{\n  // harnesses to sync on this machine; empty = all five\n  "name": "%s",\n  "os": "%s",\n  "harnesses": []\n}\n' "$(hostname | tr 'A-Z' 'a-z')" "$(uname -s | tr 'A-Z' 'a-z')" > "$DEST/local/machine.jsonc"
 if ! grep -q 'ai/local/secrets.env' "$RC" 2>/dev/null; then
   cat >> "$RC" <<'EOF'
 
@@ -51,18 +41,12 @@ EOF
   echo "added secrets loader + 'ai' alias to $RC"
 fi
 
-step "ai sync"
-"$DEST/ai.sh" sync
+# A real command on PATH, so it also works outside this shell's aliases
+step "ai command"
+chmod +x "$DEST/bin/ai" 2>/dev/null || true
+grep -q 'ai/bin' "$RC" 2>/dev/null || { printf '\n# ai workspace command\nexport PATH="$HOME/ai/bin:$PATH"\n' >> "$RC"; echo "added ~/ai/bin to PATH in $RC"; }
 
-step "harness CLIs"
-check() { if has "$2"; then printf '  \033[32m%-8s installed\033[0m\n' "$1"; else printf '  \033[33m%-8s missing  -> %s\033[0m\n' "$1" "$3"; fi; }
-check claude  claude  "npm install -g @anthropic-ai/claude-code"
-check codex   codex   "npm install -g @openai/codex"
-check gemini  agy     "curl -fsSL https://antigravity.google/cli/install.sh | bash   (Antigravity CLI; the desktop app is a separate download)"
-check copilot copilot "npm install -g @github/copilot"
-check cursor  cursor  "https://cursor.com/download"
-echo "Install the ones you use, log in to each, then re-run: ai sync"
-
-step "verify"
-"$DEST/ai.sh" verify
+# everything that is not shell-specific: pinned rulesync, local/ files, sync, verify, missing tools
+step "ai setup"
+"$DEST/ai.sh" setup
 printf '\n\033[32mDone. Open a new shell so the profile changes take effect.\033[0m\n'

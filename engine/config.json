@@ -1,4 +1,5 @@
 {
   "features": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"],
-  "rulesync": "43.5.0"
+  "rulesync": "43.5.0",
+  "aislop": "0.18.1"
 }

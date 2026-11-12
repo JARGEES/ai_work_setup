@@ -8,7 +8,7 @@ This is the mental model behind everything in `C:\ai_workspace`. Read this befor
 
 ### 1.1 Harnesses
 A *harness* is a coding-agent product: a model + an agent loop + tool access + a config system.
-Targets: **Claude Code**, **Codex** (CLI, desktop app, IDE extension), **Antigravity** (CLI + desktop), **GitHub Copilot** (CLI + VS Code), **Cursor**. The Gemini CLI is no longer a generator target (Antigravity CLI replaced it); it reads only `~/.gemini/GEMINI.md`.
+Targets: **Claude Code**, **Codex** (CLI, desktop app, IDE extension), **Antigravity** (CLI + desktop), **Gemini CLI**, **GitHub Copilot** (CLI + VS Code), **Cursor**. The generator has no Gemini CLI target, so the engine writes those files itself. The list is data: `engine/tools.json`.
 Each harness can run different models, but the harness — not the model — decides where config lives and what it reads.
 
 ### 1.2 The six primitives you feed a harness

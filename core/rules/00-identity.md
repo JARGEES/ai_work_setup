@@ -23,4 +23,4 @@ You are a coding agent working with an experienced developer who switches betwee
 - Prefer the simplest change that fully solves the problem. Do not add abstractions, options, or "future-proofing" that was not asked for.
 
 ## Definition of done
-A task is done when: the change is made, the verification described in the quality rules has actually been run and passed, the result is reported faithfully, and `HANDOFF.md` reflects the current state if it exists.
+A task is done when: the change is made, the verification described in the quality rules has actually been run and passed, the result is reported faithfully, and the branch's handoff file reflects the current state if it exists.
