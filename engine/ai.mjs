@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fwd, parseFrontmatter, readJson, readJsonIf, walk, writeJson } from "./files.mjs";
+import { fwd, parseFrontmatter, readJson, readJsonIf, stripJsonc, walk, writeJson } from "./files.mjs";
 import { writeGeminiCli } from "./gemini_cli.mjs";
 import { runLiveCheck } from "./live_check.mjs";
 

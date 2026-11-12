@@ -47,6 +47,14 @@ try {
     console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : "\n" + (text.split("\n").slice(0, 6).join("\n") || (r.stdout + r.stderr).trim().split("\n").slice(-3).join("\n"))}`);
   }
 
+  // Vendors publish MCP snippets with comments; import-mcp must read them as JSONC.
+  const snippet = path.join(root, "vendor-mcp.jsonc");
+  writeFileSync(snippet, '{\n  // from the vendor docs\n  "mcpServers": { "demo-server": { "command": "npx", "args": ["demo"] } }\n}\n');
+  const imported = spawnSync("node", [path.join(root, "engine", "ai.mjs"), "import-mcp", snippet, "--desc", "test"], { encoding: "utf8" });
+  const importedOk = imported.status === 0 && existsSync(path.join(root, "library", "mcp", "demo-server.jsonc"));
+  if (!importedOk) fail++;
+  console.log(`${importedOk ? "ok  " : "FAIL"} import-mcp reads a snippet with comments${importedOk ? "" : "\n" + (imported.stdout + imported.stderr).trim().split("\n").slice(-3).join("\n")}`);
+
   // Codex's default Windows sandbox cannot enforce deny-read rules and refuses to start (codex-cli 0.166.0)
   const denyRead = '[permissions.rulesync.filesystem.":workspace_roots"]\n".env" = "deny"\n';
   const codexCases = [
