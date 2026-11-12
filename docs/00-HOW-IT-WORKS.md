@@ -32,7 +32,7 @@ GLOBAL (per machine, per user)              PROJECT (in the repo, travels with g
             skills/ agents/ commands/        .claude/  .codex/  .gemini/  .cursor/  .github/
 ~/.codex/   config.toml AGENTS.md skills/    .mcp.json (Claude)  .cursor/mcp.json  .vscode/mcp.json
 ~/.gemini/  settings.json GEMINI.md          .agents/skills/  (shared skills dir many tools now read)
-~/.cursor/  mcp.json                         HANDOFF.md   specs/   (handoff + spec state)
+~/.cursor/  mcp.json                         HANDOFF.md   handoffs/   specs/   (handoff + spec state)
 ~/.copilot/ config
 ```
 
@@ -75,7 +75,7 @@ The same mechanism runs at **global** scope (your `~/ai` dotfiles → `~/.claude
 Chat sessions are **per harness, per machine** and do not travel. Handoff state must therefore live **in the repo** (or on a server you control) — never only in the conversation.
 
 ### 3.1 Sequential handoff — stop in tool A, resume in tool B (or tomorrow, on another PC)
-Floor: a `HANDOFF.md` in the repo with a fixed schema:
+Floor: one handoff file per branch, `handoffs/<branch>.md` (`/` -> `-`), with a fixed schema; on the default branch the root `HANDOFF.md` is the index of shipped and parked branches:
 
 ```
 ## Goal                        ## Done so far (with commit hashes)     ## Decisions + why
@@ -83,7 +83,7 @@ Floor: a `HANDOFF.md` in the repo with a fixed schema:
 ## How to verify               ## Files touched / danger zones
 ```
 
-Rules living in `AGENTS.md` (so every harness obeys): *read `HANDOFF.md` at start; update it before ending or when told to hand off; commit it.* A `/handoff` command makes this one word.
+Rules living in `AGENTS.md` (so every harness obeys): *read the branch's handoff file at start; update it before ending or when told to hand off; commit it.* A `/handoff` command makes this one word.
 
 Richer: **ai-memory** — self-hosted server + hooks that record sessions automatically; typed handoffs claimed exactly once; a git-backed markdown wiki as the store. Works across machines when the server is reachable (e.g. a home box over Tailscale).
 
@@ -135,7 +135,7 @@ Things that do **not** travel and you should not depend on: chat sessions, harne
 1. Install the harness CLIs you use (`npm i -g @anthropic-ai/claude-code @openai/codex @github/copilot`, Antigravity CLI `agy` from antigravity.google, Cursor) and log in to each.
 2. `git clone <your ~/ai repo> ~/ai` then `bootstrap/install` (or `ai sync`) → writes `~/.claude`, `~/.codex`, `~/.agents`, `~/.gemini`, `~/.cursor`, `~/.copilot`.
 3. Set secrets (env vars / `.env.local`).
-4. `git clone <project>` → its config is already inside. Read `HANDOFF.md`, continue.
+4. `git clone <project>` → its config is already inside. Read the branch's `handoffs/<branch>.md`, continue.
 
 ### 5.2 Working from anywhere (no local install at all)
 Because config is **repo-based**, cloud agents read it too:
@@ -156,7 +156,7 @@ Plus: **GitHub Codespaces / devcontainer** for an identical environment from a b
 ## 6. What you will be able to do once it is assembled
 
 - Open **any** harness in **any** project on **any** machine and get the same rules, skills, tools and subagents.
-- Say "hand off" → `HANDOFF.md` written and committed → open another harness, another PC, or the web → "continue" → it picks up.
+- Say "hand off" → `handoffs/<branch>.md` written and committed → open another harness, another PC, or the web → "continue" → it picks up.
 - Run two harnesses on one repo in parallel without stepping on each other.
 - Choose the model per task type (long-context review, cheap refactors, deep design) without losing context.
 - Bootstrap a new project (`AGENTS.md` + `CLAUDE.md` + `HANDOFF.md` + `.agents/`) with one command.
@@ -168,11 +168,11 @@ Plus: **GitHub Codespaces / devcontainer** for an identical environment from a b
 ## 7. A typical day
 
 ```
-09:00  laptop, Claude Code:  "read HANDOFF.md and continue"   -> implements with TDD skill, commits
-10:30  "hand off, switching to Codex for the migration"        -> HANDOFF.md updated + committed
-10:35  Codex CLI, same repo: "continue from HANDOFF.md"        -> same rules (AGENTS.md), same MCP servers
+09:00  laptop, Claude Code:  "/resume"                         -> implements with TDD skill, commits
+10:30  "hand off, switching to Codex for the migration"        -> handoffs/<branch>.md committed
+10:35  Codex CLI, same repo: "$resume"                         -> same rules (AGENTS.md), same MCP servers
 13:00  phone, Claude web on the repo: "review the PR against rules/task/review.md"
-18:00  desktop at home: git pull -> gemini "continue"          -> HANDOFF.md says exactly where things stand
+18:00  desktop at home: git pull -> gemini "continue"          -> the branch's handoff says exactly where things stand
 ```
 
 ---

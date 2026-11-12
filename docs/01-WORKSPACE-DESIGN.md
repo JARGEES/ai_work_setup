@@ -37,12 +37,12 @@ Everything below describes `~/ai`.
 │   ├── rules/
 │   │   ├── 00-identity.md           root rule: who I am, how I want agents to behave
 │   │   ├── 10-workflow.md           loop: understand → plan → implement → verify → commit; when to ask
-│   │   ├── 20-handoff.md            HANDOFF.md protocol: read on start, write on stop/switch, commit
+│   │   ├── 20-handoff.md            handoff protocol: handoffs/<branch>.md per branch, HANDOFF.md index on main
 │   │   ├── 30-quality.md            testing, verification-before-claiming, no silent scope changes
 │   │   ├── 40-git.md                branching, commit format, PR hygiene
 │   │   └── 50-security.md           secrets, destructive ops, permission asks
 │   ├── skills/                      procedures (Agent Skills standard)
-│   │   ├── handoff/SKILL.md         produce/consume HANDOFF.md
+│   │   ├── handoff/SKILL.md         produce/consume the branch's handoff file
 │   │   ├── planning/SKILL.md        write plans (tasks, risks, verification)
 │   │   ├── systematic-debugging/    hypothesis → reproduce → isolate → fix → regression test
 │   │   ├── tdd/                     red-green-refactor loop
@@ -54,14 +54,14 @@ Everything below describes `~/ai`.
 │   │   ├── test-writer.md
 │   │   └── researcher.md
 │   ├── commands/                    entry points
-│   │   ├── handoff.md               /handoff  — write HANDOFF.md + commit
-│   │   ├── resume.md                /resume   — read HANDOFF.md, summarise, propose next step
+│   │   ├── handoff.md               /handoff  — write handoffs/<branch>.md + commit
+│   │   ├── resume.md                /resume   — read the branch's handoff (index on main), summarise, propose next step
 │   │   ├── plan.md                  /plan
 │   │   ├── review.md                /review
 │   │   └── ship.md                  /ship     — verify, changelog, PR
 │   ├── hooks/
 │   │   ├── hooks.jsonc              event → script mapping (pre-tool, post-edit, session-end…)
-│   │   └── scripts/                 node/python; e.g. session-end → remind/append HANDOFF.md, post-edit → format
+│   │   └── scripts/                 node/python; e.g. session-end → remind about the branch's handoff, post-edit → format
 │   ├── mcp/
 │   │   └── baseline.jsonc           MCP servers every project gets (github, filesystem, fetch/docs, memory?)  ${ENV} refs
 │   ├── permissions.jsonc            allow/deny baseline (read-only git ok, no rm -rf, ask before push…)
@@ -94,11 +94,11 @@ Everything below describes `~/ai`.
 │   ├── project/                     dropped into a new/existing repo by init-project
 │   │   ├── AGENTS.md                project header: stack, commands, conventions, pointers (kept short; rules come from core)
 │   │   ├── CLAUDE.md                "@AGENTS.md" (generated — kept here for clarity)
-│   │   ├── HANDOFF.md               empty protocol skeleton
+│   │   ├── HANDOFF.md               empty branch index
 │   │   ├── .rulesync/               project-local canonical tree (project rules, project MCP, chosen library items)
 │   │   ├── .rulesync.local/         gitignored per-machine overlay (example only)
 │   │   └── .gitignore.append
-│   └── handoff/HANDOFF.md           the schema (also referenced by core/rules/20-handoff.md)
+│   └── handoff/HANDOFF.md, INDEX.md the branch handoff and branch index schemas (referenced by core/rules/20-handoff.md)
 │
 ├── engine/                          the sync machinery — thin wrappers around the chosen generator
 │   ├── rulesync.jsonc               targets, features, output settings
@@ -172,8 +172,8 @@ A profile is a list, not a copy:
 
 ## 4. Handoff protocol (core)
 
-- `core/rules/20-handoff.md` (always on): at session start, if `HANDOFF.md` exists, read it before anything else and state where things stand; before ending, or when the user says "hand off", update it; commit it with message `handoff: <one line>`.
-- `templates/handoff/HANDOFF.md` schema:
+- `core/rules/20-handoff.md` (always on): one handoff file per branch, `handoffs/<branch>.md` (`/` -> `-`); on the default branch the root `HANDOFF.md` is the branch index (`templates/handoff/INDEX.md`). At session start, if the current branch's file exists, read it before anything else and state where things stand; before ending, or when the user says "hand off", update it; commit it with message `handoff: <one line>`.
+- `templates/handoff/HANDOFF.md` schema (a branch's handoff):
   ```
   # HANDOFF
   updated: <ISO date>  by: <harness/model>  branch: <name>  head: <sha>
@@ -187,7 +187,7 @@ A profile is a list, not a copy:
   ## Danger zones (files/areas to touch carefully)
   ```
 - `core/commands/handoff.md` + `core/commands/resume.md` are the one-word entry points.
-- `core/hooks` session-end hook: if the working tree changed and `HANDOFF.md` was not updated, remind (do not auto-write).
+- `core/hooks` session-end hook: if the working tree changed and the branch's handoff file was not updated, remind (do not auto-write).
 - Optional upgrades, decided after review: **ai-memory** server (automatic capture, cross-machine over Tailscale), **concord-mcp** (concurrent agents). Both plug in as MCP servers in `library/mcp/` and do not change the file protocol above, which remains the floor.
 
 ---

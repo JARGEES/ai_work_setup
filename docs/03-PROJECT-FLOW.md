@@ -142,7 +142,7 @@ No re-explaining. `ai connect` prints what to type per installed tool: `/resume`
 On `main`, `/resume` reads the index instead and lists each live branch's `updated:` line and Status from `git show origin/<branch>:handoffs/<branch>.md`. `/ship` writes the branch's final handoff and adds its entry to the index under **Shipped**.
 
 ### Two harnesses at the same time (optional, after review)
-If `concord-mcp` is enabled in the profile, each agent claims files before editing; overlaps are flagged and they negotiate. Without it: split by directory and use `HANDOFF.md` sections per agent.
+If `concord-mcp` is enabled in the profile, each agent claims files before editing; overlaps are flagged and they negotiate. Without it: split by directory and give each agent its own branch, and so its own `handoffs/<branch>.md`.
 
 ---
 
@@ -166,7 +166,7 @@ CI hint for the project repo: a job that runs `regen --check` fails if committed
 ```
 laptop:   bootstrap/install → clone ~/ai → local/secrets.env → ai sync
           git clone billing-api → /resume            ← nothing else; the repo carries its own config
-web:      open billing-api in Claude web or Codex cloud → "resume from HANDOFF.md"
+web:      open billing-api in Claude web or Codex cloud → "resume from handoffs/<branch>.md"
 phone:    Tailscale SSH / Remote Control to desktop → claude → /resume
 ```
 
