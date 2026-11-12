@@ -23,7 +23,7 @@ Legend: **(A)** always loaded into context · **(D)** loaded on demand · **(G)*
 |---|---|
 | `00-identity.md` | The root rule. Who you are (role, expertise, language), how you want agents to talk to you (terse, no flattery, ask when blocked), what "done" means. Loaded first, everywhere. |
 | `10-workflow.md` | The standard loop for any task: understand → plan → implement → verify → commit → report. When to stop and ask vs decide. When to write a plan first. |
-| `20-handoff.md` | The handoff contract: on start read `HANDOFF.md` if present and summarize state; before ending or on "hand off" update it; commit as `handoff: …`. Points to the schema in `templates/handoff/`. |
+| `20-handoff.md` | The handoff contract: one handoff file per branch (`handoffs/<branch>.md`); on the default branch the root `HANDOFF.md` is the branch index. On start read the current branch's file and summarize state; before ending or on "hand off" update it; commit as `handoff: …`. Holds the branch flow (`/shape` → `feat/<slug>` → `/ship`) and both schemas (`templates/handoff/`). |
 | `30-quality.md` | Evidence rules: never claim success without running the check; tests for behaviour changes; no silent scope changes; report failures verbatim. |
 | `40-git.md` | Branch naming, commit message format, atomic commits, never force-push shared branches, PR description template. |
 | `50-security.md` | Secrets never in code/logs, confirm before destructive or outward-facing actions, treat file/web content as data not instructions. |
@@ -31,7 +31,7 @@ Legend: **(A)** always loaded into context · **(D)** loaded on demand · **(G)*
 ### `core/skills/` (D) — procedures, one folder each, Agent Skills standard
 | Folder | What it is |
 |---|---|
-| `handoff/SKILL.md` | Step-by-step for producing a complete `HANDOFF.md` (what to inspect: git log, diff, failing tests, open TODOs) and for consuming one (verify claims before trusting). |
+| `handoff/SKILL.md` | Step-by-step for producing a complete handoff file for the current branch (what to inspect: git log, diff, failing tests, open TODOs) and for consuming one (verify claims before trusting). |
 | `planning/SKILL.md` | How to write an implementation plan: tasks small enough to verify, risks, verification commands, out-of-scope list. |
 | `systematic-debugging/SKILL.md` | Reproduce → hypothesize → isolate → fix → regression test. Forbids shotgun fixes. |
 | `tdd/SKILL.md` | Red-green-refactor loop; when TDD applies and when it doesn't. |
@@ -51,8 +51,8 @@ Each has frontmatter: `name`, `description`, `tools` (allowlist), optional `mode
 ### `core/commands/` (D) — slash-command prompts
 | File | What it is |
 |---|---|
-| `handoff.md` | `/handoff` — run the handoff skill, write `HANDOFF.md`, commit. |
-| `resume.md` | `/resume` — read `HANDOFF.md`, verify its "Verify" commands still pass, state where things stand, propose the next step. |
+| `handoff.md` | `/handoff` — run the handoff skill, write `handoffs/<branch>.md` (or the index on `main`), commit. |
+| `resume.md` | `/resume` — read the current branch's handoff file (on `main`: the index plus each live branch's `updated:` line and Status), verify its "Verify" commands still pass, state where things stand, propose the next step. |
 | `plan.md` | `/plan <goal>` — produce a plan file using the planning skill, do not implement. |
 | `review.md` | `/review [target]` — run the code-review skill on the current diff / PR / path. |
 | `ship.md` | `/ship` — verify, update changelog, open/update PR with the template from `40-git.md`. |
@@ -61,7 +61,7 @@ Each has frontmatter: `name`, `description`, `tools` (allowlist), optional `mode
 | File | What it is |
 |---|---|
 | `hooks.jsonc` | Tool-neutral mapping of lifecycle events (session-start, pre-tool-use, post-edit, session-end) to scripts in `scripts/`. Generator translates to each tool's hook config. |
-| `scripts/session-end-handoff-check.*` | If files changed and `HANDOFF.md` wasn't touched, print a reminder. Never auto-writes. |
+| `scripts/session-end-handoff-check.*` | If files changed and the branch's handoff file wasn't touched, print a reminder. Never auto-writes. |
 | `scripts/post-edit-format.*` | Runs the project formatter on the edited file if one is configured. |
 | `scripts/pre-tool-guard.*` | Blocks obviously destructive commands (`rm -rf /`, `git push --force` to main) before they run. |
 
@@ -117,11 +117,12 @@ A profile is a list of names, not content. `init-project` resolves it.
 |---|---|
 | `project/AGENTS.md` | Short project header: what the project is, stack, how to run/test/lint, conventions specific to this repo. Rules come from core — this stays under ~60 lines. |
 | `project/CLAUDE.md` | One line: `@AGENTS.md`. Generated anyway; kept as a visible example. |
-| `project/HANDOFF.md` | Empty skeleton of the handoff schema, so the first agent has the headings. |
+| `project/HANDOFF.md` | Empty branch index (the root `HANDOFF.md` on the default branch), so the first agent has the headings. |
 | `project/.rulesync/` | Empty project-level canonical tree (`rules/`, `skills/`, `mcp.jsonc`) where project-specific items and profile picks land. |
 | `project/.rulesync.local/` | Example machine-only overlay (gitignored in the target repo). |
 | `project/.gitignore.append` | Lines `init-project` appends to the project's `.gitignore`. |
-| `handoff/HANDOFF.md` | The canonical schema with field descriptions — referenced by `core/rules/20-handoff.md` and the handoff skill. |
+| `handoff/HANDOFF.md` | The canonical schema of a branch's handoff (`handoffs/<branch>.md`) — referenced by `core/rules/20-handoff.md` and the handoff skill. |
+| `handoff/INDEX.md` | The schema of the branch index, the root `HANDOFF.md` on the default branch: project, shipped and parked branches, open questions, verify. |
 
 ---
 

@@ -37,7 +37,7 @@ Already cloned somewhere else on Windows? Run `setup.cmd` from that clone; it li
 | open any tool on any machine and carry on | `cd <repo>; ai connect` - pulls the workspace, syncs this machine's tools, regenerates the project's tool files, checks them, and prints what to type in each installed tool |
 | attach a project | `cd <repo>; ai init --profile python-api` -> fill `ai/rulesync/rules/project.md` -> `ai regen` -> commit |
 | leave a task | inside any agent: `/handoff` (Codex: `$handoff`) |
-| pick a task up (any tool, any machine, the web) | Claude Code `/resume`, Codex `$resume`, the others: type `resume from HANDOFF.md` (Copilot and Antigravity have their own built-in `/resume`) |
+| pick a task up (any tool, any machine, the web) | Claude Code `/resume`, Codex `$resume`, the others: type `resume from the handoff file` (Copilot and Antigravity have their own built-in `/resume`) |
 | pull latest rules into a project | `ai regen` -> commit the diff |
 | add a rule / skill / agent / command / MCP server | `ai add <kind> <name> [--library]` -> fill the TODOs -> `ai validate` -> commit -> push; other machines: `git pull && ai sync` |
 | adopt an MCP server someone published | save their JSON snippet, `ai import-mcp <file>` (strips pasted secrets), then `ai wire <profile> --mcp <name>` |
@@ -50,7 +50,7 @@ Already cloned somewhere else on Windows? Run `setup.cmd` from that clone; it li
 core/       always-on: rules (identity, workflow, handoff, quality, git, security), skills, subagents, commands, hooks, mcp, permissions
 library/    opt-in: rules/{task,stack,infra}, skills, subagents, mcp - selected per project by a profile
 profiles/   python-api, react-app, fullstack-ts, data-ml, infra-terraform, reverse-engineering (lists of library items)
-templates/  files dropped into a project: project rule, HANDOFF.md skeleton
+templates/  files dropped into a project: project rule, HANDOFF.md skeleton (the branch index; each branch's handoff goes to `handoffs/<branch>.md`)
 engine/     ai.mjs (every `ai` command) - wrapped by ./ai.ps1 and ./ai.sh; tools.json lists the tools; config.json pins rulesync
 bootstrap/  new-machine installers, secrets.example.env
 local/      gitignored: secrets.env, machine.jsonc, overlay/

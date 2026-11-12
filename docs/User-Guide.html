@@ -242,7 +242,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
     </div>
     <div class="box">
       <h3>How work moves between tools</h3>
-      <p>A file called <code>HANDOFF.md</code> in each project records where you stopped. Any tool can read it and continue.</p>
+      <p>A file per branch, <code>handoffs/&lt;branch&gt;.md</code>, records where you stopped; on <code>main</code>, <code>HANDOFF.md</code> lists every branch. Any tool can read it and continue.</p>
     </div>
   </div>
   <div class="note"><p><b>The one rule:</b> change things in <code>~/ai</code>, never in the generated files (like <code>~/.claude/CLAUDE.md</code>). The next sync overwrites generated files.</p></div>
@@ -414,14 +414,14 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
       <div class="inner"><ol class="steps">
         <li><div><p><b>In the tool you are leaving:</b> write down where things stand.</p>
           <div class="cmd chat"><span class="where">chat</span><code>/handoff</code><button type="button">copy</button></div>
-          <p class="why">It writes <code>HANDOFF.md</code>: goal, status, decisions, what failed, next steps, how to verify. Then it commits it, and pushes if the project has a remote.</p></div></li>
+          <p class="why">It writes the branch's handoff file, <code>handoffs/&lt;branch&gt;.md</code>: goal, status, decisions, what failed, next steps, how to verify. Then it commits it, and pushes if the project has a remote.</p></div></li>
         <li><div><p><b>On the other computer</b> (skip on the same one):</p>
           <div class="cmd"><span class="where">ps</span><code>git pull</code><button type="button">copy</button></div></div></li>
         <li><div><p><b>In the new tool:</b> pick up where you left off.</p>
           <div class="cmd chat"><span class="where">chat</span><code>/resume</code><button type="button">copy</button></div>
           <p class="why">It checks the note still matches the code, runs the checks, and proposes the next step. Then it waits for your go-ahead.</p></div></li>
       </ol>
-      <div class="note"><p>If you forget, a reminder appears when you stop with unsaved changes and an old <code>HANDOFF.md</code>.</p></div>
+      <div class="note"><p>If you forget, a reminder appears when you stop with unsaved changes and an old handoff file.</p></div>
       </div>
     </details>
 
@@ -458,7 +458,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
       <p>Blocks commands that destroy work: force push, <code>git reset --hard</code>, deleting home folders, <code>terraform destroy</code>, and similar.</p>
       <p class="see">You see: "Blocked by workspace guard". The AI must ask you first.</p></div>
     <div class="guard"><div class="k">when the AI stops</div><h3>Handoff reminder</h3>
-      <p>If there are unsaved changes and <code>HANDOFF.md</code> is older than them, it suggests running <code>/handoff</code>.</p>
+      <p>If there are unsaved changes and the branch's handoff file is older than them, it suggests running <code>/handoff</code>.</p>
       <p class="see">You see: a one-line reminder. It never blocks.</p></div>
     <div class="guard"><div class="k">always on</div><h3>Evidence before claims</h3>
       <p>The AI may not say "works", "passes" or "fixed" unless it ran the check in this session and read the result.</p>
@@ -577,8 +577,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
     <tr><td>/review</td><td>Review your changes, a branch or a PR. Ranked findings.</td></tr>
     <tr><td>/ship</td><td>Final checks, tidy commits, pull request description.</td></tr>
     <tr><td>/council</td><td>Opposing expert views on one hard decision.</td></tr>
-    <tr><td>/handoff</td><td>Write and commit <code>HANDOFF.md</code> before stopping or switching.</td></tr>
-    <tr><td>/resume</td><td>Read <code>HANDOFF.md</code>, check it, propose the next step.</td></tr>
+    <tr><td>/handoff</td><td>Write and commit <code>handoffs/&lt;branch&gt;.md</code> before stopping or switching.</td></tr>
+    <tr><td>/resume</td><td>Read the branch's handoff file (on <code>main</code>, the index and live branches), check it, propose the next step.</td></tr>
     <tr><td>/remember</td><td>Save a preference about how you want the AI to work.</td></tr>
     <tr><td>/learn-style</td><td>Learn coding-style rules from your corrections, global or for this project. Shows you each one before saving.</td></tr>
   </tbody></table></div>
@@ -661,7 +661,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line);paddin
     <tr><td>~/ai/evals/</td><td>Tests that prove skills work.</td></tr>
     <tr><td>~/ai/local/</td><td>This computer only: secrets, which tools to sync. Never committed.</td></tr>
     <tr><td>~/ai/core/rules/05-preferences.md</td><td>Your saved preferences from <code>/remember</code>.</td></tr>
-    <tr><td>&lt;project&gt;/HANDOFF.md</td><td>Where work stands, for the next tool or session.</td></tr>
+    <tr><td>&lt;project&gt;/handoffs/&lt;branch&gt;.md</td><td>Where work on that branch stands, for the next tool or session.</td></tr>
+    <tr><td>&lt;project&gt;/HANDOFF.md</td><td>On <code>main</code>: the index of shipped and parked branches.</td></tr>
     <tr><td>&lt;project&gt;/ai/rulesync/rules/project.md</td><td>Rules for one project.</td></tr>
     <tr><td>&lt;project&gt;/docs/design/</td><td>Feature design documents from /shape to /build.</td></tr>
   </tbody></table></div>
