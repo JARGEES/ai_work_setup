@@ -54,7 +54,7 @@ templates/  files dropped into a project: project rule, HANDOFF.md skeleton (the
 engine/     ai.mjs (every `ai` command) - wrapped by ./ai.ps1 and ./ai.sh; tools.json lists the tools; config.json pins rulesync
 bootstrap/  new-machine installers, secrets.example.env
 local/      gitignored: secrets.env, machine.jsonc, overlay/
-docs/       Start-Here.html (decision tree + flows) - read first; Agentic-Workspace-Atlas.html (reference);
+docs/       User-Guide.html (interactive team guide for non-developers) - read first; Start-Here.html (decision tree + flows); Agentic-Workspace-Atlas.html (reference);
             plain-language guide, how it works, design, file guide, project flow, deployed state, build notes, handbook (PDF)
 ```
 
