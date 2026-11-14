@@ -1,5 +1,5 @@
 # HANDOFF
-updated: 2026-11-12T15:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch: main   head: 0517000 (this index arrives on `main` with PR #1)
+updated: 2026-11-14T12:30:00+02:00   by: Claude Code (claude-opus-5-5)   branch: main   head: 6ee68c4 (plus feat/simplicity-and-contract-rules)
 
 > On a feature branch your handoff is `handoffs/<branch>.md` (branch name, `/` -> `-`), not this file.
 
@@ -15,6 +15,7 @@ Branches land on `main` by fast-forward or a local merge; there were no PRs befo
 - `fix/verify-codex-sandbox` - merged 2026-11-03 (2943fd1) - Codex startup check in verify; every command staged as a skill for Codex. Handoff: none.
 - `feat/rea-pack` - merged 2026-11-03 (81a4a3e, 8a09040) - reverse-engineering profile with the REA MCP server and skill. Handoff: none.
 - `feat/verify-parity` - fast-forwarded and pushed 2026-11-03 (`0c22222..3ad7dac`) - `ai verify` parity per tool and feature, rulesync pinned to 43.5.0, Antigravity desktop target, commands as skills for Copilot, portable hooks and Codex deny rules, profiles in every tool, `ai connect`, docs. Left open: hooks outside Claude Code unit-tested only. Handoff: history of the old root `HANDOFF.md` at 0517000.
+- `feat/simplicity-and-contract-rules` - fast-forwarded and pushed 2026-11-14 (0302af3), no PR - general rules adopted from the user's infra team conventions. `30-quality.md` gains Simplicity and Changing existing code sections, `python.md` a mutable-state line, the code-review skill contract checks plus "callers not verified" and no style nits. Left open: whether `ai init` would overwrite the Radware repo's committed `.github/copilot-instructions.md`. Handoff: `handoffs/feat-simplicity-and-contract-rules.md`
 
 ## Parked
 - `feat/gemini-cli-target` - local only (2026-10-11, 08fef76) - generate Gemini CLI commands, subagents and settings. Never merged; Gemini CLI support arrived instead in `feat/framework-commands` (28bcca5, `engine/gemini_cli.mjs`). Whether anything on it is still needed was not checked.

@@ -5,8 +5,8 @@ updated: 2026-11-14T12:00:00+02:00   by: Claude Code (claude-opus-5-5)   branch:
 Adopt the generally useful parts of the user's infra team conventions (a Copilot instructions file and an `infra-code-review` agent, both from the Radware `qa_auto_common_py` repo) into the global setup, so every project gets them. Repo-specific parts (Robot Framework, Jenkins, Artifactory, POM UI stack, exception rules per execution context) stay out.
 
 ## Status
-active.
-- Rules and skill edits (0302af3) - done, `ai validate` ok, all test files pass; not synced, not pushed, not merged.
+shipped. Fast-forwarded into `main` and pushed 2026-11-14, synced on the Danny PC.
+- Rules and skill edits (0302af3) - done, `ai validate` ok, all test files pass.
 
 ## Decisions
 - `core/rules/30-quality.md` gains "Simplicity" (6 lines) and "Changing existing code" (2 lines); `library/rules/stack/python.md` gains one "State" line; `core/skills/code-review/SKILL.md` gains contract and abstraction examples plus two rules ("callers not verified", no style nits). Wording was shown to and approved by the user on 2026-10-29.
@@ -21,8 +21,7 @@ none
 - Running `ai init` / `ai regen` in the Radware repo may overwrite its committed `.github/copilot-instructions.md`, which that repo treats as its source of truth. Not checked how the engine handles an existing file. (blocks using the workspace in that repo)
 
 ## Next steps
-1. Merge into `main` and push (needs the user's yes).
-2. `./ai.sh sync` on each station; `ai regen` in existing projects to pick up the Python line (library rule) and the new core lines.
+1. On other stations: `git -C "$HOME\ai" pull --ff-only`, then `& "$HOME\ai\ai.ps1" sync`; `ai regen` in existing projects to pick up the Python line (library rule) and the new core lines.
 
 ## Verify
 From `~/ai` on this branch:
