@@ -16,8 +16,8 @@ A review is a list of specific, verifiable findings ranked by severity - not a s
 1. **Correctness** - logic errors, wrong edge cases (empty, null, boundary, concurrency, timezone, encoding), broken invariants, error paths that swallow or mis-handle failures.
 2. **Security** - injection (SQL, shell, template), unvalidated input reaching a sensitive sink, secrets in code, authorization gaps, unsafe deserialisation, path traversal, SSRF.
 3. **Tests** - is the new behaviour tested? Does a test actually exercise the change or just the happy path? Would the test fail if the change were reverted?
-4. **Behavioural regressions** - callers of changed functions, changed defaults, changed public contracts, migrations without rollback.
-5. **Clarity and simplicity** - misleading names, duplicated logic that already exists elsewhere in the codebase, unnecessary abstraction, dead code.
+4. **Behavioural regressions** - callers of changed functions, changed defaults, changed public contracts (return type, raise vs return None), changed side effects on shared state, migrations without rollback.
+5. **Clarity and simplicity** - misleading names, duplicated logic that already exists elsewhere in the codebase, unnecessary abstraction (a base class with one subclass, a wrapper that adds nothing, speculative config), dead code.
 6. **Project conventions** - only where the project's rules or existing code are clearly violated.
 
 ## Report format
@@ -41,6 +41,8 @@ A review is a list of specific, verifiable findings ranked by severity - not a s
 ## Rules
 - Every finding names a file and line and states a concrete failure scenario. "This could be cleaner" is not a finding.
 - Distinguish confirmed (you reproduced or traced it) from plausible (you believe it but did not prove it). Label plausible ones.
+- If you could not find a changed function's callers, write "callers not verified" instead of assuming there are none.
+- Do not flag formatting, naming taste, or improvements unrelated to the change.
 - Do not pad with praise or with restating what the code does.
 - If you find nothing significant, say so plainly and list what you checked.
 - Reviewing is read-only unless the user asked you to fix as well.

@@ -35,6 +35,18 @@ globs: ["**/*"]
 - Prefer boring, readable solutions. Cleverness needs a justification in a comment.
 - No error handling for scenarios that cannot happen. Validate at boundaries (input, I/O, network), not between your own functions.
 
+## Simplicity
+- Before adding code, ask whether it is needed at all. Prefer deleting to adding.
+- No premature abstraction: no interface or base class with one implementation, factory returning one type, or wrapper around a library that adds no behaviour.
+- No speculative options, config, or extension points "in case someone needs them later".
+- Define each constant, regex, default and magic number in exactly one place.
+- Extract a helper when the same concept repeats; leave code that only looks similar duplicated. A helper used once stays concrete.
+- A deliberate shortcut gets a one-line comment saying what it does not handle and when that will break.
+
+## Changing existing code
+- Before changing code others call, find the callers and what they rely on: return type, raise vs return None, side effects. If you cannot find them all, say so.
+- Never change a public contract silently. If it must change, say so in the commit and give callers a path (shim, deprecation, parallel version).
+
 ## Surgical changes
 - Every changed line traces to the request. If you cannot say which part of the request a line serves, revert it.
 - Do not "improve" adjacent code, comments, or formatting you were not asked to touch. Mention it instead.
