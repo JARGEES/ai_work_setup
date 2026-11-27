@@ -163,7 +163,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 
 <section id="idea">
   <h2>The idea in three sentences</h2>
-  <p>Every coding agent needs the same things - your standing orders, the project's facts, the tools it may reach, a few reusable procedures - but each stores them in its own folder and format. So you write them <span class="role src">once</span> in <code>~/ai</code>, and an engine copies them into every tool's shape, both in your home directory and inside each project. When you stop, the agent writes <span class="role state">HANDOFF.md</span>; the next agent - any tool, any machine, the web - reads it first.</p>
+  <p>Every coding agent needs the same things - your standing orders, the project's facts, the tools it may reach, a few reusable procedures - but each stores them in its own folder and format. So you write them <span class="role src">once</span> in <code>~/ai</code>, and an engine copies them into every tool's shape, both in your home directory and inside each project. When you stop, the agent writes the branch&#39;s <span class="role state">handoffs/&lt;branch&gt;.md</span> (on <code>main</code>, <code>HANDOFF.md</code> is the index of all branches); the next agent - any tool, any machine, the web - reads it first.</p>
   <div class="legend" aria-hidden="true">
     <span class="l-src">source of truth (you edit)</span>
     <span class="l-engine">engine</span>
@@ -245,7 +245,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
       <dt>core/</dt><dd>Loaded everywhere: every harness, every project, every machine. Six short rules are concatenated into each tool's root instruction file; skills load on demand; subagents, commands, hooks, MCP and permissions are generated per tool.</dd>
       <dt>library/</dt><dd>Nothing here applies until a profile selects it. Rules are <code>root: false</code> with file globs, so a Terraform rule never reaches a React project.</dd>
       <dt>profiles/</dt><dd>Named lists of library items. <code>python-web</code> = python + sql + typescript + react + docker + github-actions rules, db-migration skill, dba subagent, postgres + playwright MCP. A profile is a list, not a copy.</dd>
-      <dt>templates/</dt><dd>What <code>ai init</code> drops into a repo: <code>ai/README.md</code>, an empty project rule, a <code>HANDOFF.md</code> skeleton, gitignore lines.</dd>
+      <dt>templates/</dt><dd>What <code>ai init</code> drops into a repo: <code>ai/README.md</code>, an empty project rule, an empty <code>HANDOFF.md</code> branch index, gitignore lines.</dd>
       <dt>engine/</dt><dd>One Node file. <code>sync</code> · <code>init</code> · <code>regen</code> · <code>validate</code> · <code>verify</code>. It stages <code>core/</code> into <code>.build/</code> (resolving hook paths), then calls <code>rulesync generate</code>. rulesync never reads <code>core/</code> directly.</dd>
       <dt>bootstrap/</dt><dd>New machine: fnm -> Node 22, rulesync, clone, create <code>local/</code>, sync, list missing harness CLIs, verify. Never installs a harness for you.</dd>
       <dt>local/</dt><dd>This machine only. <code>secrets.env</code> (loaded by the shell profile), <code>machine.jsonc</code> (which harnesses to sync), <code>overlay/</code> (extra rulesync tree layered on core during <code>ai sync</code>).</dd>
@@ -271,7 +271,8 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
 │   │   └── .profile.json        which profile, item hashes
 │   ├── rulesync.local/          machine-only, gitignored
 │   └── imported-legacy/         old config, reference only
-├── HANDOFF.md                   <span class="role state">task state</span>
+├── HANDOFF.md                   <span class="role state">branch index (main)</span>
+├── handoffs/&lt;branch&gt;.md         <span class="role state">task state per branch</span>
 │
 ├── AGENTS.md  CLAUDE.md         <span class="role gen">generated</span>
 ├── .claude/   rules commands agents skills settings.json
@@ -296,7 +297,7 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
         <li>Generates: <code>rulesync generate --input-roots &lt;staged core&gt; ai/rulesync ai/rulesync.local</code> for all seven targets. Later roots win per file; MCP merges per server; hooks/permissions are whole-file.</li>
       </ol>
       <div class="note gen"><b>Regenerate, never edit.</b> <code>ai regen</code> after any change under <code>ai/rulesync/</code> or after <code>~/ai</code> moved on. <code>ai regen --check</code> reports drift (line endings ignored) and is the guard against hand-edits.</div>
-      <div class="note" style="margin-top:12px"><b>StonksAl specifics.</b> The spec-driven workflow's five prompts became project commands under <code>ai/rulesync/commands/</code>; their planning doc is <code>SPEC.md</code> (was <code>AGENTS.md</code>, which every harness reads as instructions). <code>PROGRESS.md</code> stays the durable log; <code>HANDOFF.md</code> is what to do <em>now</em>.</div>
+      <div class="note" style="margin-top:12px"><b>StonksAl specifics.</b> The spec-driven workflow's five prompts became project commands under <code>ai/rulesync/commands/</code>; their planning doc is <code>SPEC.md</code> (was <code>AGENTS.md</code>, which every harness reads as instructions). <code>PROGRESS.md</code> stays the durable log; the branch's handoff file is what to do <em>now</em>.</div>
     </div>
   </div>
 </section>
@@ -369,8 +370,8 @@ footer{color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padd
   <h2>Handoff</h2>
   <div class="grid2">
     <div>
-      <p>Conversations belong to one tool on one machine. <code>HANDOFF.md</code> at the repo root does not - it travels with git and every harness's rules say: read it first, keep it current, rewrite it before stopping.</p>
-      <p>A <code>stop</code> hook nudges when files changed but <code>HANDOFF.md</code> did not. It never writes the note for you: a handoff is a claim, and claims are made deliberately - "tests pass" means you ran them in this session.</p>
+      <p>Conversations belong to one tool on one machine. The branch's <code>handoffs/&lt;branch&gt;.md</code> does not (on <code>main</code>, <code>HANDOFF.md</code> is the index of all branches) - it travels with git and every harness's rules say: read it first, keep it current, rewrite it before stopping.</p>
+      <p>A <code>stop</code> hook nudges when files changed but the branch&#39;s handoff file did not. It never writes the note for you: a handoff is a claim, and claims are made deliberately - "tests pass" means you ran them in this session.</p>
       <p>Optional later upgrades that plug in as MCP servers without changing this file protocol: a shared memory server (automatic capture across machines) and a coordination server for two agents editing one repo at once.</p>
     </div>
 <pre><code># HANDOFF
@@ -395,13 +396,13 @@ updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;
     <tbody>
       <tr><td>Workspace content</td><td><code>~/ai</code> repository</td><td><code>git pull</code></td><td>yes</td></tr>
       <tr><td>User-scope tool files</td><td>each machine's home</td><td>regenerated by <code>ai sync</code></td><td>yes, minus harnesses not installed there</td></tr>
-      <tr><td>Project config + HANDOFF.md</td><td>project repository</td><td><code>git pull / push</code></td><td>yes</td></tr>
+      <tr><td>Project config + handoff files</td><td>project repository</td><td><code>git pull / push</code></td><td>yes</td></tr>
       <tr><td>Secrets, machine overrides</td><td><code>~/ai/local/</code></td><td>you, once per machine</td><td>no - on purpose</td></tr>
       <tr><td>Chat sessions</td><td>each harness, each machine</td><td>never</td><td>no - nothing depends on them</td></tr>
     </tbody>
   </table>
   </div>
-  <p style="margin-top:14px"><b>New machine:</b> the one line in the README (<code>setup.cmd</code> on Windows, <code>bootstrap/install.sh</code> elsewhere) -> fill <code>local/secrets.env</code> -> new shell -> <code>ai setup</code> -> <code>ai live-check</code>. About ten minutes; the repo is the backup. <b>From a browser or phone:</b> cloud agents (Claude web, Codex cloud, Copilot coding agent) clone the project repo and read the committed <code>AGENTS.md</code>/<code>CLAUDE.md</code>/skills/<code>HANDOFF.md</code>; Tailscale SSH reaches the desktop's local harnesses.</p>
+  <p style="margin-top:14px"><b>New machine:</b> the one line in the README (<code>setup.cmd</code> on Windows, <code>bootstrap/install.sh</code> elsewhere) -> fill <code>local/secrets.env</code> -> new shell -> <code>ai setup</code> -> <code>ai live-check</code>. About ten minutes; the repo is the backup. <b>From a browser or phone:</b> cloud agents (Claude web, Codex cloud, Copilot coding agent) clone the project repo and read the committed <code>AGENTS.md</code>/<code>CLAUDE.md</code>/skills/handoff files; Tailscale SSH reaches the desktop's local harnesses.</p>
 </section>
 
 <section id="diff">
@@ -507,7 +508,7 @@ updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;
         N("a6",510,170,"engine","6  generate","core + project + local",{body:"rulesync generate over three ordered roots: staged core, ai/rulesync, ai/rulesync.local. Rules/skills/commands/subagents merge file-by-file; MCP merges per server; hooks and permissions are whole-file.",files:".build/project/core (staged)\nai/rulesync\nai/rulesync.local",cmd:"rulesync generate --input-roots <core> ai/rulesync ai/rulesync.local --targets claudecode,codexcli,antigravity-cli,copilot,copilotcli,cursor,agentsmd"}),
         N("a7",270,170,"gen","7  generated files","all seven targets",{body:"Root instruction files, modular rules, skills, commands, subagents, MCP configs, hooks, permissions - for Claude Code, Codex, Gemini, Copilot (VS Code + CLI), Cursor, plus the cross-tool AGENTS.md.",files:"AGENTS.md CLAUDE.md .claude/ .codex/ .agents/ .cursor/ .github/ .vscode/ .mcp.json",cmd:""}),
         N("a8",30,170,"src","8  you: fill project.md","stack · run/test/lint",{body:"The only writing you do: what the project is, the exact test and lint commands (the quality rules point at them), project conventions, do-not-touch list. Keep it under ~60 lines; core carries the rest.",files:"ai/rulesync/rules/project.md",cmd:"ai regen"}),
-        N("a9",30,300,"remote","9  commit","generated files included",{body:"Commit ai/, HANDOFF.md and every generated file. From now on the repo carries its own agent config: cloud agents and teammates need nothing installed.",files:"git status  ->  git add ai HANDOFF.md AGENTS.md CLAUDE.md .claude .codex .agents .cursor .github .vscode .mcp.json .gitignore",cmd:"git commit -m \"chore: attach ai workspace (python-web)\""}),
+        N("a9",30,300,"remote","9  commit","generated files included",{body:"Commit ai/, the handoff files and every generated file. From now on the repo carries its own agent config: cloud agents and teammates need nothing installed.",files:"git status  ->  git add ai HANDOFF.md handoffs AGENTS.md CLAUDE.md .claude .codex .agents .cursor .github .vscode .mcp.json .gitignore",cmd:"git commit -m \"chore: attach ai workspace (python-web)\""}),
         N("a10",270,300,"engine","later: regen","after edits or core updates",{body:"Edit ai/rulesync/ or pull a newer ~/ai, then regen and commit the diff. Projects never change without a visible commit. --refresh-profile re-copies library items; --check is the CI drift guard.",files:"",cmd:"ai regen\nai regen --check\nai regen --refresh-profile"}),
       ],
       edges: [
@@ -524,13 +525,13 @@ updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;
       caption: "One task, possibly across tools and days: resume, work under the rules, verify, commit, hand off.",
       nodes: [
         N("d1",30,40,"harness","open any harness","rules already loaded",{body:"User-scope files give it your identity, workflow and handoff rules; the project's root instruction file adds the project rule and profile rules. Skills, subagents, commands, MCP servers are available.",files:"~/.<tool>/*  +  AGENTS.md / CLAUDE.md",cmd:""}),
-        N("d2",270,40,"state","/resume","read · check head · verify",{body:"Reads HANDOFF.md, compares the recorded head to git log -1, runs the Verify commands if fast, reports State / Drift / Blockers / Proposed next step, and waits for your go-ahead.",files:"HANDOFF.md",cmd:"/resume"}),
+        N("d2",270,40,"state","/resume","read · check head · verify",{body:"Reads the branch's handoff (the HANDOFF.md index on main), compares the recorded head to git log -1, runs the Verify commands if fast, reports State / Drift / Blockers / Proposed next step, and waits for your go-ahead.",files:"HANDOFF.md",cmd:"/resume"}),
         N("d3",510,40,"harness","work","/plan · skills · MCP",{body:"Understand -> plan (planning skill for anything non-trivial) -> implement in small verified steps. Subagents for independent review; MCP for GitHub/DB/browser reach; the pre-tool guard blocks destructive shell commands.",files:"plans/<date>-<topic>.md",cmd:"/plan <goal>   /review"}),
         N("d4",750,40,"engine","verify","project's standard checks",{body:"The quality rule: never claim success without running the check named in the project rule. For StonksAl: uv run pytest -q, uv run ruff check . && uv run mypy ., npm test, npm run lint && npm run typecheck.",files:"",cmd:"uv run pytest -q\nnpm test"}),
         N("d5",750,180,"remote","commit","small, per verified step",{body:"Branch per task (feat/, fix/, chore/), one logical change per commit, deliberate staging, no secrets, never force-push shared branches.",files:"",cmd:"git add <paths>\ngit commit -m \"feat: ...\""}),
-        N("d6",510,180,"state","/handoff","evidence -> note -> commit",{body:"Gathers git status/log/diff and test results, rewrites every section of HANDOFF.md, commits as handoff: <one line>, pushes. A stop hook nags if you try to leave with a stale note.",files:"HANDOFF.md",cmd:"/handoff"}),
+        N("d6",510,180,"state","/handoff","evidence -> note -> commit",{body:"Gathers git status/log/diff and test results, rewrites every section of the branch's handoffs/<branch>.md, commits as handoff: <one line>, pushes. A stop hook nags if you try to leave with a stale note.",files:"HANDOFF.md",cmd:"/handoff"}),
         N("d7",270,180,"remote","switch","tool · machine · day · web",{body:"Close the tool. Open a different one, or a different machine after git pull, or the repo in a cloud agent. Nothing from the conversation is needed; the note is.",files:"",cmd:"git pull"}),
-        N("d8",30,180,"state","PROGRESS.md (StonksAl)","/update-progress at close",{body:"Project-level durable log in the spec-driven workflow. HANDOFF.md says what to do now; PROGRESS.md records what happened. Closing a module updates both.",files:"PROGRESS.md  DECISIONS.md  TASKS.md",cmd:"/update-progress Closes M33"}),
+        N("d8",30,180,"state","PROGRESS.md (StonksAl)","/update-progress at close",{body:"Project-level durable log in the spec-driven workflow. The branch's handoff says what to do now; PROGRESS.md records what happened. Closing a module updates both.",files:"PROGRESS.md  DECISIONS.md  TASKS.md",cmd:"/update-progress Closes M33"}),
       ],
       edges: [
         {id:"c1",from:"d1",to:"d2",label:""},{id:"c2",from:"d2",to:"d3",label:"go"},{id:"c3",from:"d3",to:"d4",label:"each step"},
@@ -549,7 +550,7 @@ updated: &lt;ISO-8601&gt;  by: &lt;harness&gt;  branch: &lt;name&gt;  head: &lt;
         N("m1",400,40,"remote","GitHub","~/ai repo · project repos",{body:"Two kinds of repositories: the workspace itself (private) and each project. Both carry everything a machine or cloud agent needs.",files:"github.com/JARGEES/ai_work_setup\ngithub.com/AmirAmber/stonksAL-Platform-",cmd:"git push / git pull"}),
         N("m2",30,200,"harness","desktop (this one)","~/ai + local/ + ai sync",{body:"Built here. ~/ai cloned, local/secrets.env and machine.jsonc filled, ai sync run: 85 user-scope files across five harnesses. Reachable from elsewhere over Tailscale.",files:"C:\\Users\\Danny\\ai\n~/.claude ~/.codex ~/.gemini ~/.copilot ~/.cursor",cmd:"git -C ~/ai pull && ai sync"}),
         N("m3",400,200,"harness","laptop / work PC","bootstrap · clone · sync",{body:"bootstrap/install.ps1 or .sh: fnm -> Node 22, rulesync, clone ~/ai, create local/, ai sync, list missing harness CLIs, verify. Its machine.jsonc may list fewer harnesses; content is identical, materialisation fits the box.",files:"~/ai/local/machine.jsonc  { harnesses: [\"claude\",\"cursor\"] }",cmd:"irm <raw>/bootstrap/install.ps1 | iex"}),
-        N("m4",770,200,"harness","cloud agent / phone","reads the project repo only",{body:"Claude web, Codex cloud, Copilot coding agent clone the project and read committed AGENTS.md / CLAUDE.md / skills / HANDOFF.md. No ~/ai needed. From a phone: Tailscale SSH into the desktop.",files:"committed generated files\nHANDOFF.md",cmd:"\"resume from HANDOFF.md\""}),
+        N("m4",770,200,"harness","cloud agent / phone","reads the project repo only",{body:"Claude web, Codex cloud, Copilot coding agent clone the project and read committed AGENTS.md / CLAUDE.md / skills / handoff files. No ~/ai needed. From a phone: Tailscale SSH into the desktop.",files:"committed generated files\nHANDOFF.md",cmd:"\"resume from HANDOFF.md\""}),
         N("m5",400,340,"state","a project + HANDOFF.md","same on every machine",{body:"Project config and task state live inside the project repo, so they arrive with git clone / pull. The only thing set per machine is secrets.",files:"repo/ai/rulesync  repo/HANDOFF.md  generated files",cmd:"git pull && /resume"}),
       ],
       edges: [
