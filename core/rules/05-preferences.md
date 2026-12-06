@@ -23,3 +23,4 @@ Durable preferences, accumulated one line at a time. Each entry is dated and spe
 - `2026-10-08` When a tool or approach is blocked, say so plainly and name the safer alternative - do not work around a guard.
 - `2026-10-08` Prefer one visible folder over scattered dotfiles when adding configuration to a repository.
 - `2026-10-08` Verify a claim about an external tool against its source before stating it; never answer tooling questions from memory alone.
+- `2026-12-06` When weekly usage on the model in use reaches 97%, stop at the next safe point and write a full handoff.  ·  *why:* work then continues on the backup account.
